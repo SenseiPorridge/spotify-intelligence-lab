@@ -101,7 +101,7 @@ export function Home({ onAsk, onImport }: { onAsk: (q: string) => void; onImport
       </div>
       <div className="grid2">
         <TopList title="Top tracks" rows={d.top_tracks} link={(r) => href.track(r.artist, r.track)} />
-        <TopList title="Top albums" rows={d.top_albums} link={(r) => href.artist(r.artist)} />
+        <TopList title="Top albums" rows={d.top_albums} link={(r) => href.album(r.artist, r.name.split(" — ")[0])} />
       </div>
       <div className="grid2">
         <div className="card">

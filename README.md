@@ -56,6 +56,10 @@ python -m sil import path\to\my_spotify_data.zip
 python -m sil ask "top 10 songs in 2025"
 ```
 
+## What's in the app
+
+My Music (dashboard), Top charts (artists, songs, albums for any period, with rank movement), Recap (a Wrapped-style page for any year), Habits (daily calendar, streaks, listening sessions, new artists, blasts from the past), Play history (every stream, searchable), artist, song and album pages, Ask, Saved, Data Library. How this compares with stats.fm, Last.fm and Wrapped: [docs/gap-analysis.md](docs/gap-analysis.md).
+
 ## How it works
 
 ```

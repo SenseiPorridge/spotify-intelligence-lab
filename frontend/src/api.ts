@@ -83,6 +83,24 @@ export const api = {
   artist: (name: string) => fetch(`/api/artist?name=${encodeURIComponent(name)}`).then((r) => j<any>(r)),
   track: (artist: string, track: string) =>
     fetch(`/api/track?artist=${encodeURIComponent(artist)}&track=${encodeURIComponent(track)}`).then((r) => j<any>(r)),
+  top: (kind: string, from: string | null, to: string | null, sort: string) => {
+    const q = new URLSearchParams({ kind, sort, limit: "100" });
+    if (from) q.set("date_from", from);
+    if (to) q.set("date_to", to);
+    return fetch(`/api/top?${q}`).then((r) => j<any>(r));
+  },
+  recap: (year: number) => fetch(`/api/recap?year=${year}`).then((r) => j<any>(r)),
+  activity: (year: number) => fetch(`/api/activity?year=${year}`).then((r) => j<any>(r)),
+  habits: () => fetch("/api/habits").then((r) => j<any>(r)),
+  discovery: () => fetch("/api/discovery").then((r) => j<any>(r)),
+  history: (q: string, from: string | null, to: string | null, offset: number) => {
+    const p = new URLSearchParams({ q, offset: String(offset), limit: "50" });
+    if (from) p.set("date_from", from);
+    if (to) p.set("date_to", to);
+    return fetch(`/api/history?${p}`).then((r) => j<any>(r));
+  },
+  album: (artist: string, album: string) =>
+    fetch(`/api/album?artist=${encodeURIComponent(artist)}&album=${encodeURIComponent(album)}`).then((r) => j<any>(r)),
   saved: () => fetch("/api/saved").then((r) => j<Saved[]>(r)),
   save: (title: string, question: string | null, spec: Spec, pinned = false) =>
     post("/api/saved", { title, question, spec, pinned }).then((r) => j<{ id: number }>(r)),

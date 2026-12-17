@@ -162,3 +162,24 @@ code { background: var(--surface-2); padding: .1rem .35rem; border-radius: 4px; 
 .artist td:last-child, .facts dd { white-space: normal; }
 .artist .table-wrap td:nth-child(5) { white-space: nowrap; }
 .backup-list .row { align-items: center; }
+
+/* gap-closing views */
+.tabs { display: flex; gap: .4rem; }
+.chip.on { border-color: var(--accent); color: var(--accent); }
+.controls { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; }
+.controls label { display: flex; flex-direction: column; gap: .25rem; color: var(--text-2); font-size: .85rem; }
+.table-wrap.tall { max-height: 70vh; }
+.chg.up { color: var(--good); } .chg.down { color: var(--bad); } .chg.new { color: var(--accent); font-weight: 600; }
+.pager { display: flex; gap: .5rem; margin-top: .75rem; }
+.bars { display: flex; align-items: end; gap: 2px; height: 140px; }
+.bars .bar { flex: 1; background: var(--accent); border-radius: 2px 2px 0 0; min-width: 2px; }
+.podium { list-style: none; counter-reset: p; margin: 0; padding: 0; }
+.podium li { counter-increment: p; display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-bottom: 1px solid var(--line); }
+.podium li::before { content: counter(p); color: var(--text-2); width: 1.4rem; }
+.podium li a { flex: 1; font-weight: 600; }
+.podium li span { color: var(--text-2); font-size: .85rem; }
+.lede { font-size: 1.1rem; margin: 0 0 1rem; }
+.race td.first { color: var(--good); font-weight: 600; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .5rem; }
+@media (max-width: 800px) { .controls { gap: .6rem; } }
+.axis { display: flex; justify-content: space-between; color: var(--text-2); font-size: .8rem; margin-top: .25rem; }
