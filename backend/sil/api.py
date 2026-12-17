@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import backup, engine, grammar, importer, insights, pages
+from . import ai_bridge, backup, engine, grammar, importer, insights, pages
 from .db import Database
 from .spec import QuerySpec
 
@@ -83,7 +83,14 @@ def status():
     db = get_db()
     lo, hi = engine.data_bounds(db)
     return {"plays": db.play_count(), "first_day": lo, "last_day": hi - dt.timedelta(days=1) if hi else None,
-            "timezone": db.timezone, "db_path": db.path}
+            "timezone": db.timezone, "db_path": db.path, "ai": _ai_status()}
+
+
+def _ai_status() -> dict:
+    cfg = ai_bridge.settings()
+    if not cfg["model"]:
+        return {"enabled": False}
+    return {"enabled": True, "model": cfg["model"], **ai_bridge.ollama_status(cfg["model"], cfg["host"])}
 
 
 @app.post("/api/import")
@@ -117,10 +124,41 @@ def dashboard(date_from: Optional[dt.date] = None, date_to: Optional[dt.date] = 
     return jsonable_encoder(insights.dashboard(get_db(), date_from, date_to))
 
 
+def _try_ai(body: AskBody, parse: grammar.ParseResult, bounds) -> dict | None:
+    """Optional: when the rules could not read the whole question, ask the on-device model.
+
+    Only for fresh questions (follow-ups stay with the rules, which know the previous answer), and only
+    when every name the model gives is in the listening history. Any failure falls back to the rules.
+    """
+    cfg = ai_bridge.settings()
+    if not cfg["model"] or bounds[1] is None:
+        return None
+    if parse.spec is not None and not parse.unknown:
+        return None
+    if body.previous is not None and parse.spec is not None:
+        return None
+    try:
+        form = ai_bridge.ollama_form(body.text, bounds[1] - dt.timedelta(days=1), cfg["model"], cfg["host"])
+        spec, unknown = ai_bridge.form_to_spec(form, get_index(), bounds)
+    except Exception:  # noqa: BLE001  (runtime off, model missing, bad output: keep the rules' answer)
+        return None
+    if unknown:
+        return None
+    out = _respond(spec)
+    out.update(unknown=[], suggestions=[], is_followup=False, warning=None,
+               ai_note=f"Read with on-device AI ({cfg['model']}). The numbers still come from the exact stats "
+                       "engine. Check the chips below match what you meant.")
+    return jsonable_encoder(out)
+
+
 @app.post("/api/ask")
 def ask(body: AskBody):
     db = get_db()
-    parse = grammar.parse(body.text, get_index(), engine.data_bounds(db), body.previous)
+    bounds = engine.data_bounds(db)
+    parse = grammar.parse(body.text, get_index(), bounds, body.previous)
+    ai = _try_ai(body, parse, bounds)
+    if ai is not None:
+        return ai
     if parse.spec is None:
         return {"error": parse.error, "unknown": parse.unknown, "suggestions": parse.suggestions,
                 "result": None, "spec": None, "chips": []}

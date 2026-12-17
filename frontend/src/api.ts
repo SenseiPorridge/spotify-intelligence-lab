@@ -57,6 +57,7 @@ export interface Answer {
   unknown?: string[];
   suggestions?: string[];
   is_followup?: boolean;
+  ai_note?: string | null;
 }
 
 async function j<T>(res: Response): Promise<T> {
