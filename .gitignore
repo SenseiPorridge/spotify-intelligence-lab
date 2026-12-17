@@ -13,3 +13,4 @@ build/
 dist-installer/
 installer/app.ico
 smoke-home/
+frontend/tsconfig.tsbuildinfo
