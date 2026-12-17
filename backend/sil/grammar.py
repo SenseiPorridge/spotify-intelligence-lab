@@ -346,6 +346,8 @@ def _extract_period(t: _Text, ref_end: dt.date | None, data_start: dt.date | Non
 def _extract_entities(t: _Text, idx: EntityIndex) -> dict[str, list[str]]:
     found: dict[str, list[str]] = {"artist": [], "track": [], "album": [], "show": []}
 
+    pos: dict[str, int] = {}  # where each artist was mentioned, so the answer keeps the user's order
+
     def add(kind, name):
         if name not in found[kind]:
             found[kind].append(name)
@@ -423,13 +425,16 @@ def _extract_entities(t: _Text, idx: EntityIndex) -> dict[str, list[str]]:
                             break
                     else:
                         add("artist", artist)
+                        pos.setdefault(artist, span[0][1])
                         t.claim(span[0][1], span[-1][2])
                     continue
                 add("artist", artist)
+                pos.setdefault(artist, span[0][1])
                 t.claim(span[0][1], span[-1][2])
             elif k in idx.shows:
                 add("show", idx.shows[k])
                 t.claim(span[0][1], span[-1][2])
+    found["artist"].sort(key=lambda n: pos.get(n, -1))  # stable: quoted names keep their place
     return found
 
 

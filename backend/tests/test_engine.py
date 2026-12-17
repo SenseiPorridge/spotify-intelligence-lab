@@ -9,7 +9,7 @@ from conftest import local_start
 from sil.engine import QueryError, run
 from sil.spec import QuerySpec as Q
 
-SIX = ["Lunar Cathedrals", "Lunar Mountains", "Nadia Delacroix", "Tidal Engines", "Golden Cartographers", "Ivy Okafor"]
+SIX = ["Muse", "The 1975", "Cavetown", "Lemaitre", "Kid Cudi", "Keane"]
 
 
 def music(raw):
@@ -131,7 +131,7 @@ def test_invalid_combinations_are_refused(db):
 def test_names_are_parameters_not_sql(db):
     r = run(db, Q(artists=["x'); DROP TABLE plays; --"]))
     assert r.total == 0
-    assert db.play_count() == 131_221
+    assert db.play_count() == 131_932
 
 
 def test_response_speed(db):
