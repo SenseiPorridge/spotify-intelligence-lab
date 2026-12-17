@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from . import ai_bridge, backup, cache, charts, engine, grammar, importer, insights, musicdata, pages, voice
+from . import ai_bridge, backup, cache, charts, engine, feed, grammar, importer, insights, musicdata, pages, voice
 from .db import Database
 from .spec import QuerySpec
 
@@ -129,6 +129,18 @@ def dashboard(date_from: Optional[dt.date] = None, date_to: Optional[dt.date] = 
     db = get_db()
     return cache.cached(db, ("dashboard", date_from, date_to),
                         lambda: jsonable_encoder(insights.dashboard(db, date_from, date_to)))
+
+
+@app.get("/api/insights")
+def insights_feed(as_of: Optional[dt.date] = None):
+    """The insights feed. as_of (exclusive) shows the feed as it would have looked on that day."""
+    db = get_db()
+
+    def build():
+        out = feed.feed(db, as_of)
+        feed.check_asks(out["items"], get_index(), engine.data_bounds(db))
+        return jsonable_encoder(out)
+    return cache.cached(db, ("insights", as_of), build)
 
 
 def _try_ai(body: AskBody, parse: grammar.ParseResult, bounds) -> dict | None:

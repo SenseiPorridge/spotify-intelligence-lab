@@ -8,11 +8,12 @@ import { HabitsPage, HistoryPage, TopPage } from "./Explore";
 import { RecapPage } from "./Recap";
 import { PeriodRecapPage } from "./PeriodRecap";
 import { SavedPage } from "./Saved";
+import { InsightsPage } from "./Insights";
 import { go, href, parseRoute, type Route } from "./nav";
 import "./styles.css";
 
 const TITLES: Record<Route["page"], string> = {
-  home: "My Music", ask: "Ask", saved: "Saved", library: "Data Library", artist: "Artist", track: "Track", album: "Album", top: "Top charts", recap: "Recap", periodrecap: "Recap", habits: "Habits", history: "History",
+  home: "My Music", ask: "Ask", saved: "Saved", library: "Data Library", artist: "Artist", track: "Track", album: "Album", top: "Top charts", recap: "Recap", periodrecap: "Recap", habits: "Habits", history: "History", insights: "Insights",
 };
 
 function App() {
@@ -34,7 +35,7 @@ function App() {
 
   const ask = (q: string) => go(href.ask(q));
   const nav: [Route["page"], string, string][] = [
-    ["home", "My Music", href.home()], ["top", "Top charts", href.top()], ["recap", "Recap", href.recap()],
+    ["home", "My Music", href.home()], ["insights", "Insights", href.insights()], ["top", "Top charts", href.top()], ["recap", "Recap", href.recap()],
     ["habits", "Habits", href.habits()], ["history", "History", href.history()], ["ask", "Ask", href.ask()], ["saved", "Saved", href.saved()],
     ["library", "Data Library", href.library()],
   ];
@@ -59,6 +60,7 @@ function App() {
         {route.page === "recap" && <RecapPage year={route.year} />}
         {route.page === "habits" && <HabitsPage />}
         {route.page === "history" && <HistoryPage />}
+        {route.page === "insights" && <InsightsPage />}
         {route.page === "track" && <TrackPage key={route.artist + "/" + route.track} artist={route.artist} track={route.track} />}
       </main>
     </div>

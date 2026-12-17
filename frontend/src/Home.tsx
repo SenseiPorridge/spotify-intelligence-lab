@@ -4,6 +4,7 @@ import { Chart } from "./Chart";
 import { EXAMPLES } from "./Ask";
 import { href } from "./nav";
 import { PinnedAnswers } from "./Saved";
+import { InsightCard, type Finding } from "./Insights";
 
 type Range = { label: string; from: string | null; to: string | null };
 
@@ -99,6 +100,7 @@ export function Home({ onAsk, onImport }: { onAsk: (q: string) => void; onImport
         </div>
         <TopList title="Top artists" rows={d.top_artists} link={(r) => href.artist(r.name)} />
       </div>
+      <LatestFindings />
       <div className="grid2">
         <TopList title="Top tracks" rows={d.top_tracks} link={(r) => href.track(r.artist, r.track)} />
         <TopList title="Top albums" rows={d.top_albums} link={(r) => href.album(r.artist, r.name.split(" — ")[0])} />
@@ -143,6 +145,18 @@ function TopList({ title, rows, link }: { title: string; rows: any[]; link?: (r:
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+function LatestFindings() {
+  const [items, setItems] = useState<Finding[] | null>(null);
+  useEffect(() => { api.insights(null).then((d) => setItems(d.items ?? [])).catch(() => setItems([])); }, []);
+  if (!items || items.length === 0) return null;
+  return (
+    <div className="card">
+      <h2>Latest findings <a className="more" href={href.insights()}>All {items.length} insights</a></h2>
+      <div className="findings three">{items.slice(0, 3).map((f) => <InsightCard key={f.id} f={f} compact />)}</div>
     </div>
   );
 }

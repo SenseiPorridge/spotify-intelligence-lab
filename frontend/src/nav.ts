@@ -12,7 +12,8 @@ export type Route =
   | { page: "recap"; year: number | null }
   | { page: "periodrecap"; kind: "month" | "week"; key: string | null }
   | { page: "habits" }
-  | { page: "history" };
+  | { page: "history" }
+  | { page: "insights" };
 
 export function parseRoute(hash: string): Route {
   const [path, query] = hash.replace(/^#/, "").split("?");
@@ -29,6 +30,7 @@ export function parseRoute(hash: string): Route {
       return { page: "recap", year: parts[1] && /^\d{4}$/.test(parts[1]) ? +parts[1] : null };
     case "habits": return { page: "habits" };
     case "history": return { page: "history" };
+    case "insights": return { page: "insights" };
   }
   return { page: "home" };
 }
@@ -46,6 +48,7 @@ export const href = {
   recap: (year?: number) => (year ? `#/recap/${year}` : "#/recap"),
   habits: () => "#/habits",
   history: () => "#/history",
+  insights: () => "#/insights",
   track: (artist: string, track: string) => `#/track/${enc(artist)}/${enc(track)}`,
 };
 export const go = (h: string) => { location.hash = h; };
