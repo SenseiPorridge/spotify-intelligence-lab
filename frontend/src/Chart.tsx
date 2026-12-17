@@ -57,8 +57,8 @@ export function buildOption(r: Result): echarts.EChartsCoreOption | null {
     return {
       ...base,
       color: SERIES,
-      grid: { left: 56, right: r.series.length > 1 && r.series.length <= 4 && isLine ? 140 : 24, top: r.series.length > 1 ? 48 : 16, bottom: 56 },
-      legend: r.series.length > 1 ? { top: 0, textStyle: { color: TEXT }, type: "scroll", icon: "roundRect", itemWidth: 12, itemHeight: 4, itemGap: 18 } : undefined,
+      grid: { left: 56, right: r.series.length > 1 && r.series.length <= 4 && isLine ? 140 : 24, top: r.series.length > 1 ? 64 : 24, bottom: 56 },
+      legend: r.series.length > 1 ? { top: 0, textStyle: { color: TEXT }, type: "scroll", icon: "roundRect", itemWidth: 12, itemHeight: 4, itemGap: 28 } : undefined,
       tooltip: {
         trigger: "axis",
         axisPointer: { type: isLine ? "line" : "shadow" },
@@ -66,7 +66,7 @@ export function buildOption(r: Result): echarts.EChartsCoreOption | null {
         backgroundColor: "#262626", borderColor: GRID, textStyle: { color: TEXT },
       },
       xAxis: { type: "category", data: xs, ...axisCommon, splitLine: { show: false } },
-      yAxis: { type: "value", name: r.measure_label, nameTextStyle: { color: TEXT2, align: "left" }, ...axisCommon },
+      yAxis: { type: "value", name: r.measure_label, nameTextStyle: { color: TEXT2, align: "left", padding: [0, 0, 6, 0] }, ...axisCommon },
       dataZoom: xs.length > 60 ? [{ type: "inside" }, { type: "slider", height: 18, bottom: 8, textStyle: { color: TEXT2 } }] : undefined,
       series,
     };
@@ -116,9 +116,9 @@ export function buildOption(r: Result): echarts.EChartsCoreOption | null {
         formatter: (p: any) => `${days[p.value[1]]} ${String(p.value[0]).padStart(2, "0")}:00<br/><b>${valueFmt(p.value[2])}</b> ${r.measure_label.toLowerCase()}`,
         backgroundColor: "#262626", borderColor: GRID, textStyle: { color: TEXT },
       },
-      xAxis: { type: "category", data: r.rows.map((row) => `${String(row[0]).padStart(2, "0")}`), ...axisCommon, splitLine: { show: false } },
+      xAxis: { type: "category", data: r.rows.map((row) => `${String(row[0]).padStart(2, "0")}`), ...axisCommon, axisLabel: { color: TEXT2, interval: 2 }, splitLine: { show: false } },
       yAxis: { type: "category", data: days, inverse: true, ...axisCommon, splitLine: { show: false } },
-      visualMap: { min: 0, max, calculable: false, orient: "horizontal", left: "center", bottom: 0, itemHeight: 160,
+      visualMap: { min: 0, max, calculable: false, text: [valueFmt(max), "0"], orient: "horizontal", left: "center", bottom: 0, itemHeight: 160,
                    inRange: { color: ["#1f1f1f", ...SEQ] }, textStyle: { color: TEXT2 }, formatter: (v: number) => valueFmt(v) },
       series: [{ type: "heatmap", data, itemStyle: { borderColor: "#191919", borderWidth: 2, borderRadius: 3 } }],
     };
@@ -131,12 +131,13 @@ export function Chart({ result, height = 380 }: { result: Result; height?: numbe
   useEffect(() => {
     if (!el.current) return;
     const opt = buildOption(result);
-    if (!opt) return;
+    if (!opt || result.rows.length === 0) return;
     const chart = echarts.init(el.current, undefined, { renderer: "svg" });
     chart.setOption(opt);
     const ro = new ResizeObserver(() => chart.resize());
     ro.observe(el.current);
     return () => { ro.disconnect(); chart.dispose(); };
   }, [result]);
+  if (result.rows.length === 0) return <div className="chart-empty" style={{ height }}>No plays match this question.</div>;
   return <div ref={el} style={{ width: "100%", height }} role="img" aria-label={`${result.measure_label} chart; the same numbers are in the table below.`} />;
 }

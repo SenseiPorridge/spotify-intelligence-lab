@@ -6,27 +6,51 @@ Every number comes from an exact calculation on your own data. There is no AI in
 
 **Status:** Phase 1 (first release) in progress. See the [master plan](https://claude.ai/artifact/WkmCfM9GZ2jyFstg7rWBM7).
 
-## Run it
+## Run it on Windows (step by step)
 
-You need Python 3.13 and Node 22.
+You do this once. After that, step 5 is all you ever need.
 
-**Windows (PowerShell):** `./start.ps1`
-**macOS/Linux:** `./start.sh`
+1. **Install Python 3.13** from https://www.python.org/downloads/windows/. On the first installer screen, tick **"Add python.exe to PATH"** and also keep the **py launcher** option ticked.
+2. **Install Node.js (LTS)** from https://nodejs.org. Accept the defaults.
+3. **Get the code.** Easiest: on https://github.com/SenseiPorridge/spotify-intelligence-lab click the green **Code** button, then **Download ZIP**, then right-click the zip and **Extract All**. (If you use Git: `git clone https://github.com/SenseiPorridge/spotify-intelligence-lab.git`.)
+4. **Open PowerShell in that folder.** Open the extracted folder in File Explorer, click the address bar, type `powershell` and press Enter.
+5. **Start the app:** `./start.ps1`
+   The first run installs everything and builds the app (a few minutes). Your browser opens at http://127.0.0.1:8765. Keep the PowerShell window open while you use the app; close it, or press Ctrl+C, to stop.
 
-Then open http://127.0.0.1:8765, go to **Data Library** and drop in your Spotify export zip.
-The service only listens on your own machine. Your data is stored in one DuckDB file in
-`%USERPROFILE%\.spotify-intelligence-lab\` (set `SIL_DB` to put it elsewhere).
+**If PowerShell says "running scripts is disabled on this system":** run this once, answer `Y`, then repeat step 5:
 
-Command line, without the browser:
+```
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+(If Windows marks the downloaded zip as untrusted, `Unblock-File .\start.ps1` also helps.)
+
+**If `py` or `npm` is "not recognized":** close and reopen PowerShell after installing, and check Python was installed with "Add to PATH".
+
+### Load your data
+
+- **You have your Spotify export:** open **Data Library** in the app and drop in the zip exactly as Spotify sent it (Account, Privacy settings, Download your data, tick *Extended streaming history*).
+- **No export yet? Try the sample data** (completely made up, 320 invented artists, 2019 to 2026). In the same PowerShell window, in a second tab or after stopping the app with Ctrl+C:
+
+  ```
+  .\.venv\Scripts\python tools\generate_sample.py --out sample-data
+  ```
+
+  Then in the app go to **Data Library** and drop in all the `Streaming_History_Audio_*.json` files from the new `sample-data` folder (select them all, drag them in together; ignore `sample_manifest.json`). Importing twice never doubles anything.
+
+Your data is stored in one file in `%USERPROFILE%\.spotify-intelligence-lab\` and never leaves your PC. The app only listens on your own machine.
+
+## Run it on macOS/Linux
+
+You need Python 3.13 and Node 22. Run `./start.sh` and open http://127.0.0.1:8765.
+
+## Command line (optional)
 
 ```
 cd backend
 python -m sil import path\to\my_spotify_data.zip
 python -m sil ask "top 10 songs in 2025"
 ```
-
-No export yet? Make a realistic fictional one: `python tools/generate_sample.py --out sample-data`
-and import that folder. (It's clearly made up: 320 invented artists, 2019–2026.)
 
 ## How it works
 

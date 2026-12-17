@@ -1,4 +1,4 @@
-import { StrictMode, useState } from "react";
+import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { AskPage } from "./Ask";
 import { Home } from "./Home";
@@ -14,14 +14,16 @@ function App() {
   const [seed, setSeed] = useState<string | null>(initialQ);
   const [version, setVersion] = useState(0);
   const ask = (q: string) => { setSeed(q); setPage("ask"); };
+  useEffect(() => { document.title = `${page === "home" ? "My Music" : page === "ask" ? "Ask" : "Data Library"} · Spotify Intelligence Lab`; }, [page]);
   const nav: [Page, string][] = [["home", "My Music"], ["ask", "Ask"], ["library", "Data Library"]];
   return (
     <div className="app">
+      <a className="skip" href="#content">Skip to content</a>
       <nav className="side" aria-label="Main">
         <div className="brand">Spotify<br />Intelligence Lab</div>
-        {nav.map(([p, l]) => <button key={p} className={page === p ? "on" : ""} onClick={() => setPage(p)}>{l}</button>)}
+        {nav.map(([p, l]) => <button key={p} className={page === p ? "on" : ""} aria-current={page === p ? "page" : undefined} onClick={() => setPage(p)}>{l}</button>)}
       </nav>
-      <main>
+      <main id="content" tabIndex={-1}>
         {page === "home" && <Home key={version} onAsk={ask} onImport={() => setPage("library")} />}
         {page === "ask" && <AskPage seed={seed} onSeedUsed={() => setSeed(null)} />}
         {page === "library" && <Library onChanged={() => setVersion((v) => v + 1)} />}

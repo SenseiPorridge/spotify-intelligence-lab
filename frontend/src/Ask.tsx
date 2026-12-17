@@ -56,11 +56,12 @@ export function AskPage({ seed, onSeedUsed }: { seed: string | null; onSeedUsed:
   useEffect(() => { input.current?.focus(); }, []);
 
   return (
-    <div className="ask">
+    <div className="ask" aria-busy={busy}>
+      <h1 className="sr-only">Ask any question</h1>
       <form className="askbar" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
         <input ref={input} value={text} onChange={(e) => setText(e.target.value)} aria-label="Ask any question about your listening"
           placeholder={current ? "Ask a follow-up (“only weekends”, “as a percentage”, “add …”) or a new question" : "Ask any question about your listening"} />
-        <button disabled={busy}>{busy ? "…" : "Ask"}</button>
+        <button disabled={busy || !text.trim()}>{busy ? <span className="spinner" aria-label="Working" /> : "Ask"}</button>
         {current && <button type="button" className="ghost" onClick={() => { setTurns([]); setText(""); }}>New question</button>}
       </form>
       {!current && (
@@ -69,13 +70,15 @@ export function AskPage({ seed, onSeedUsed }: { seed: string | null; onSeedUsed:
           {EXAMPLES.map((q) => <button key={q} className="chip ex" onClick={() => ask(q, true)}>{q}</button>)}
         </div>
       )}
-      {err && <div className="callout bad">{err}</div>}
+      {err && <div className="callout bad" role="alert">{err} <button className="chip" onClick={() => setErr(null)}>Dismiss</button></div>}
+      {busy && !current && <div className="skel" style={{ height: 240 }} aria-hidden="true" />}
+      <div className="sr-only" role="status" aria-live="polite">{busy ? "Working on your question" : current?.result ? "Answer ready" : ""}</div>
       {turns.length > 1 && (
         <ol className="trail" aria-label="Question history">
           {turns.map((t, i) => <li key={i} className={i === turns.length - 1 ? "on" : ""}>{t.question}</li>)}
         </ol>
       )}
-      {current && <AnswerView answer={current} onEdit={edit} onSuggest={(s) => ask(s, true)} />}
+      {current && <div style={{ opacity: busy ? .55 : 1, transition: "opacity .15s" }}><AnswerView answer={current} onEdit={edit} onSuggest={(s) => ask(s, true)} /></div>}
     </div>
   );
 }
@@ -86,7 +89,7 @@ function AnswerView({ answer, onEdit, onSuggest }: { answer: Answer; onEdit: (s:
     return (
       <div className="callout warn">
         {answer.error}
-        {!!answer.suggestions?.length && <div className="sugg">{answer.suggestions.map((s) => <button key={s} className="chip" onClick={() => onSuggest(s)}>{s}</button>)}</div>}
+        {!!answer.suggestions?.length && <div className="sugg">{answer.suggestions.map((s) => <button type="button" key={s} className="chip" onClick={() => onSuggest(s)}>{s}</button>)}</div>}
       </div>
     );
   }
@@ -118,7 +121,7 @@ function AnswerView({ answer, onEdit, onSuggest }: { answer: Answer; onEdit: (s:
               {removable(c) && <button aria-label={`Remove ${c.label}`} onClick={() => removeChip(c)}>×</button>}
             </span>
           ))}
-          <button className="chip edit" onClick={() => setEditing(!editing)}>{editing ? "Close editor" : "Edit…"}</button>
+          <button type="button" className="chip edit" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? "Close editor" : "Edit…"}</button>
         </div>
       </div>
       {answer.warning && <div className="callout warn">{answer.warning}
@@ -137,21 +140,25 @@ function ResultView({ r }: { r: Result }) {
     const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const csv = [r.columns.map(esc).join(","), ...r.rows.map((row) => row.map(esc).join(","))].join("\n");
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.href = url;
     a.download = "answer.csv";
     a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const digits = r.spec.measure === "plays" || r.spec.measure === "streams" ? 0 : 1;
   return (
     <div className="result">
-      {r.view === "number" ? (
+      {r.rows.length === 0 && r.view !== "number" ? (
+        <div className="card empty"><b>Nothing matches</b>No plays fit this question. Try a wider period or remove a filter chip above.</div>
+      ) : r.view === "number" ? (
         <div className="hero"><div className="num">{fmt(r.total, digits)}</div><div className="unit">{r.measure_label}</div></div>
       ) : (
         <div className="card"><Chart result={r} height={r.view === "bar" && r.columns.length === 3 ? Math.max(240, r.rows.length * 30) : 400} /></div>
       )}
       {r.notes.map((n, i) => <p key={i} className="note">{n}</p>)}
-      {r.view !== "number" && (
-        <div className="card table-wrap">
+      {r.view !== "number" && r.rows.length > 0 && (
+        <div className="card table-wrap" tabIndex={0} aria-label="Answer table">
           <table>
             <thead><tr>{r.columns.map((c, j) => <th key={c} className={j > 0 && typeof r.rows[0]?.[j] === "number" ? "n" : ""}>{c}</th>)}</tr></thead>
             <tbody>{r.rows.map((row, i) => <tr key={i}>{row.map((v, j) => <td key={j} className={typeof v === "number" && j > 0 ? "n" : ""}>{j === 0 && r.spec.time_grain ? xLabel(v, r.spec.time_grain) : typeof v === "number" ? fmt(v, j === 0 ? 0 : digits) : v}</td>)}</tr>)}</tbody>
@@ -160,7 +167,7 @@ function ResultView({ r }: { r: Result }) {
       )}
       <div className="tools">
         <button className="ghost" onClick={download}>Download CSV</button>
-        <button className="ghost" onClick={() => setShowSql(!showSql)}>{showSql ? "Hide" : "Show"} how this was calculated</button>
+        <button className="ghost" aria-expanded={showSql} onClick={() => setShowSql(!showSql)}>{showSql ? "Hide" : "Show"} how this was calculated</button>
       </div>
       {showSql && <pre className="sql">{r.sql}{"\n\n-- parameters: " + JSON.stringify(r.params)}</pre>}
     </div>
@@ -191,7 +198,7 @@ function SpecEditor({ spec, onChange }: { spec: Spec; onChange: (s: Spec) => voi
         <label key={d} className="tog"><input type="checkbox" checked={s.weekdays.includes(i + 1)} onChange={(e) => set({ weekdays: e.target.checked ? [...s.weekdays, i + 1] : s.weekdays.filter((x) => x !== i + 1) })} />{d}</label>))}
       </fieldset>
       <fieldset><legend>Artists</legend>
-        {s.artists.map((a) => <span key={a} className="chip">{a}<button onClick={() => set({ artists: s.artists.filter((x) => x !== a) })}>×</button></span>)}
+        {s.artists.map((a) => <span key={a} className="chip">{a}<button aria-label={`Remove ${a}`} onClick={() => set({ artists: s.artists.filter((x) => x !== a) })}>×</button></span>)}
         <span className="ac"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Add an artist…" aria-label="Add an artist" />
           {opts.length > 0 && <ul>{opts.filter((o) => o.kind === "artist").map((o) => <li key={o.name}><button onClick={() => { set({ artists: [...s.artists, o.name] }); setQ(""); }}>{o.name}</button></li>)}</ul>}
         </span>
