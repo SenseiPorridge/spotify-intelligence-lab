@@ -14,8 +14,9 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 
-from . import ai_bridge, backup, cache, charts, engine, grammar, importer, insights, musicdata, pages
+from . import ai_bridge, backup, cache, charts, engine, grammar, importer, insights, musicdata, pages, voice
 from .db import Database
 from .spec import QuerySpec
 
@@ -84,7 +85,8 @@ def status():
     db = get_db()
     lo, hi = engine.data_bounds(db)
     return {"plays": db.play_count(), "first_day": lo, "last_day": hi - dt.timedelta(days=1) if hi else None,
-            "timezone": db.timezone, "db_path": db.path, "ai": _ai_status()}
+            "timezone": db.timezone, "db_path": db.path, "ai": _ai_status(),
+            "voice": voice.status()}
 
 
 def _ai_status() -> dict:
@@ -172,6 +174,38 @@ def ask(body: AskBody):
 @app.post("/api/query")
 def query(body: QueryBody):
     return jsonable_encoder(_respond(body.spec))
+
+
+class TidyBody(BaseModel):
+    text: str
+
+
+@app.get("/api/voice")
+def voice_info():
+    """Voice settings for the Ask box, plus the names speech recognition should listen for."""
+    return {"pc": voice.status(), "hints": voice.hint_names(get_index(), limit=40)}
+
+
+@app.post("/api/voice/tidy")
+def voice_tidy(body: TidyBody):
+    """Clean a transcript made in the browser (spoken years to digits). Pure text, no audio."""
+    return {"text": voice.tidy(body.text[:1000], get_index())}
+
+
+@app.post("/api/voice/transcribe")
+async def voice_transcribe(audio: UploadFile = File(...)):
+    """Speech to question text with Whisper on this PC. Off unless SIL_VOICE_MODEL is set."""
+    data = await audio.read(voice.MAX_AUDIO_BYTES + 1)
+    if len(data) > voice.MAX_AUDIO_BYTES:
+        raise HTTPException(413, "That recording is too long for a question.")
+    if not data:
+        raise HTTPException(400, "No audio was recorded.")
+    try:
+        return await run_in_threadpool(voice.transcribe, data, get_index())
+    except RuntimeError as e:
+        raise HTTPException(503, str(e))
+    except Exception as e:  # noqa: BLE001  (bad audio, model download failed, ...)
+        raise HTTPException(500, f"Could not turn the recording into text: {e}")
 
 
 @app.get("/api/entities")

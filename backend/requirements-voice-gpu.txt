@@ -1,0 +1,5 @@
+# Optional: run voice questions on an NVIDIA graphics card (SIL_VOICE_DEVICE=cuda or auto).
+# About 1 GB of CUDA libraries; not needed for the default (processor) mode.
+-r requirements-voice.txt
+nvidia-cublas-cu12
+nvidia-cudnn-cu12>=9,<10
