@@ -6,7 +6,17 @@ Every number comes from an exact calculation on your own data. There is no AI in
 
 **Status:** Phase 1 (first release) in progress. See the [master plan](https://claude.ai/artifact/WkmCfM9GZ2jyFstg7rWBM7).
 
-## Run it on Windows (step by step)
+## Install it on Windows (one click, no Python, no PowerShell)
+
+1. Download **SpotifyIntelligenceLab-Setup.exe** from the latest [GitHub Release](https://github.com/SenseiPorridge/spotify-intelligence-lab/releases) (or from the newest run of the *Windows app* workflow under Actions, Artifacts).
+2. Run it. It installs for your user only (no admin needed) and offers a desktop shortcut. Windows may show a "SmartScreen" warning because the installer is not code-signed yet: click **More info**, then **Run anyway**.
+3. Open **Spotify Intelligence Lab** from the desktop or Start menu. The app starts and your browser opens. A small green icon appears in the system tray (bottom right): click it to reopen the app, open your data folder or settings file, or **Quit**. Starting it again while it runs just reopens the browser.
+
+Your data stays in `%USERPROFILE%\.spotify-intelligence-lab` and is never touched by updating or uninstalling. Optional settings (the free on-device AI model) go in `settings.env` in that folder (tray menu, **Open settings file**). Whisper voice transcription needs the from-source setup below; the browser's on-device voice recognition works in the installed app.
+
+To build the installer yourself: `powershell -ExecutionPolicy Bypass -File installer\build.ps1` (needs Python 3.13+, Node.js, and Inno Setup 6). A release is built automatically when a `v*` tag is pushed.
+
+## Run it from source on Windows (step by step)
 
 You do this once. After that, step 5 is all you ever need.
 
