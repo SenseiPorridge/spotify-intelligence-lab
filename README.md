@@ -70,8 +70,18 @@ Spotify export ──► importer ──► DuckDB (plays) ──► stats engin
 | Stats engine | `backend/sil/engine.py` | Turns a `QuerySpec` into one SQL query built only from approved parts, with values bound as parameters. Returns the SQL so every answer can be checked. |
 | Ask grammar | `backend/sil/grammar.py` | Turns English into a `QuerySpec`: names, periods, rankings, measures, breakdowns, filters, follow-ups. Says what it didn't understand instead of guessing. |
 | Dashboard and data quality | `backend/sil/insights.py` | Home screen numbers, top lists, records, gaps, coverage. |
+| Artist, track and saved | `backend/sil/pages.py` | Artist and song pages (records, year-by-year rank, songs, when you play them) and saved questions. |
+| Backup | `backend/sil/backup.py` | One zip of Parquet files. Restore checks the zip, backs up what you have first, and swaps everything in one transaction. |
 | API | `backend/sil/api.py` | Local FastAPI service, also serves the built UI. |
-| UI | `frontend/src` | React + ECharts: My Music, Ask, Data Library. |
+| UI | `frontend/src` | React + ECharts: My Music, Ask, Saved, Data Library, artist and song pages. |
+
+### Around the app
+
+- **Click through:** any artist or song in a top list, ranking bar, answer table or chart line opens its page.
+- **Saved questions:** “Save question” under any answer. Saved questions re-run on your latest data. Pin one and it appears on My Music.
+- **Period on My Music:** all time, last 12 months, or any single year.
+- **Backup and restore:** in Data Library. Backups live in `backups/` next to your database (copy them somewhere safe). An automatic backup is made before every restore or library wipe (the last 5 are kept).
+- **Links:** pages have their own addresses (`#/artist/Muse`, `#/ask?q=…`), so the back button and bookmarks work.
 
 ### Definitions (also shown in the app)
 

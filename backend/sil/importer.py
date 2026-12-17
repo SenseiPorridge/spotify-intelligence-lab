@@ -241,8 +241,8 @@ def import_paths(db: Database, paths: list[Path | str], source_name: str | None 
 
             report.rows_read = int(db.scalar("SELECT count(*) FROM _stage"))
             batch_id = int(db.scalar(
-                "INSERT INTO import_batches (source_name, fingerprint, format, files, status) "
-                "VALUES (?, ?, ?, ?, 'running') RETURNING id",
+                "INSERT INTO import_batches (id, source_name, fingerprint, format, files, status) "
+                "VALUES ((SELECT coalesce(max(id), 0) + 1 FROM import_batches), ?, ?, ?, ?, 'running') RETURNING id",
                 [source_name, fp, report.format, [n for n, _, _ in usable]]))
             report.batch_id = batch_id
 

@@ -48,7 +48,8 @@ def dashboard(db: Database, date_from: dt.date | None = None, date_to: dt.date |
         w = _range_where(date_from, date_to, pp)
         w = f"{w} AND {key} IS NOT NULL" if w else f"WHERE {key} IS NOT NULL"
         return db.query(f"""
-            SELECT {key} AS name, sum(ms_played) / 3600000.0 AS hours,
+            SELECT {key} AS name, any_value(artist) AS artist, any_value(track) AS track,
+                   sum(ms_played) / 3600000.0 AS hours,
                    count(*) FILTER (WHERE ms_played >= {MIN_PLAY_MS}) AS plays
             FROM plays {w} GROUP BY 1 ORDER BY hours DESC, name LIMIT {int(n)}""", pp)
 

@@ -100,3 +100,19 @@ def test_new_question_after_previous_is_not_merged(ctx):
     s = p(ctx, "monthly hours for Muse").spec
     r = p(ctx, "top 10 songs in 2023", s)
     assert not r.is_followup and r.spec.artists == []
+
+
+@pytest.mark.parametrize("text, expect", [
+    ("top 5 Muse albums", dict(split_by="album", top_n=5, artists=["Muse"])),
+    ("which Muse song did I play most", dict(split_by="track", top_n=1, artists=["Muse"], measure="plays")),
+    ("Kid Cudi on weekends by hour", dict(time_grain="hour", weekdays=[6, 7], artists=["Kid Cudi"])),
+    ("The 1975 vs Muse by year", dict(time_grain="year", artists=["The 1975", "Muse"], date_from=None)),
+    ("top songs by Cavetown", dict(split_by="track", artists=["Cavetown"])),
+    ("Pressure by Muse plays per month", dict(tracks=["Pressure — Muse"], measure="plays", time_grain="month")),
+    ("how many plays did Cavetown get in 2025", dict(measure="plays", artists=["Cavetown"], date_from=dt.date(2025, 1, 1))),
+])
+def test_playlist_artist_questions(ctx, text, expect):
+    r = p(ctx, text)
+    assert r.spec is not None and r.unknown == [], (text, r.error)
+    for k, v in expect.items():
+        assert getattr(r.spec, k) == v, (text, k, getattr(r.spec, k))

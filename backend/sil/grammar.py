@@ -197,6 +197,21 @@ class _Text:
                     self.claim(m.start(), m.end())
         return out
 
+    def masked(self) -> str:
+        """The text with claimed characters replaced by '§', so patterns can step over names."""
+        return "".join("§" if u else c for c, u in zip(self.s, self.used))
+
+    def first_masked(self, pattern: str):
+        """Like first(), but matches on masked text; claimed characters inside the match are allowed."""
+        ms = self.masked()
+        for m in re.finditer(pattern, ms):
+            if "§" in m.group(0)[:1] or "§" in m.group(0)[-1:]:
+                continue
+            for i in range(m.start(), m.end()):
+                self.used[i] = True
+            return m
+        return None
+
     def first(self, pattern: str, claim: bool = True):
         for m in re.finditer(pattern, self.s):
             if self.free(m.start(), m.end()):
@@ -493,7 +508,7 @@ def parse(text: str, idx: EntityIndex, bounds: tuple[dt.date | None, dt.date | N
     rank_kind = None
     top_n = None
     singular = False
-    m = t.first(rf"\b(?:my\s+)?(?:top|most|favou?rite|biggest|best|number one|no\.? ?1)\s*({NUM})?\s*(?:most\s+)?(?:played|listened(?:\s+to)?|streamed|heard|loved)?\s*({ANY_NOUN})\b")
+    m = t.first_masked(rf"\b(?:my\s+)?(?:top|most|favou?rite|biggest|best|number one|no\.? ?1)\s*({NUM})?\s*(?:§+\s*)?(?:most\s+)?(?:played|listened(?:\s+to)?|streamed|heard|loved)?\s*(?:§+\s*)?({ANY_NOUN})\b")
     if not m:
         m = t.first(rf"\b({NUM})\s+(?:most\s+(?:played|listened(?:\s+to)?|streamed)|favou?rite|top|biggest)\s+({ANY_NOUN})\b")
     rank_by_plays = bool(m and re.search(r"\b(?:played|streamed)\b", m.group(0)))
@@ -505,7 +520,8 @@ def parse(text: str, idx: EntityIndex, bounds: tuple[dt.date | None, dt.date | N
         if re.search(r"number one|no\.? ?1", m.group(0)):
             top_n, singular = 1, True
     else:
-        m = t.first(rf"\b(?:which|what|who)\b(?:\s+(\w+))?(?:\s+({ANY_NOUN}))?(?=.*\b(?:most|more|least|top)\b)")
+        snapshot = list(t.used)
+        m = t.first_masked(rf"\b(?:which|what|who)\b(?:\s*§+)?(?:\s+(\w+))?(?:\s+({ANY_NOUN}))?(?=.*\b(?:most|more|least|top)\b)")
         if m:
             noun = m.group(2) or (m.group(1) if m.group(1) and re.fullmatch(ANY_NOUN, m.group(1)) else None)
             if noun:
@@ -514,7 +530,7 @@ def parse(text: str, idx: EntityIndex, bounds: tuple[dt.date | None, dt.date | N
             elif re.match(r"\s*who\b", m.group(0)):
                 rank_kind, singular = "artist", True
             else:
-                t.used[m.start():m.end()] = [False] * (m.end() - m.start())
+                t.used = snapshot
     if rank_kind and top_n is None:
         top_n = 1 if singular else 10
     m = t.first(rf"\btop\s+({NUM})\b")
@@ -522,6 +538,20 @@ def parse(text: str, idx: EntityIndex, bounds: tuple[dt.date | None, dt.date | N
         top_n = _num(m.group(1))
     t.first(r"\b(?:the\s+)?most\b|\bleast\b|\bmore\b")
 
+    # ---- time grain and split
+    grain = None
+    grains = [
+        ("weekday", r"\b(?:(?:by |per |each )?days? of (?:the )?week|by weekday|per weekday|which day|what day|each weekday)\b"),
+        ("hour", r"\b(?:(?:by |per |each )?(?:hour|time)s? of (?:the )?day|hourly|by hour|per hour|each hour|what time)\b"),
+        ("year", r"\b(?:yearly|annual(?:ly)?|per year|by year|each year|every year|a year|year by year|year on year|years)\b"),
+        ("quarter", r"\b(?:quarterly|per quarter|by quarter|each quarter)\b"),
+        ("month", r"\b(?:monthly|per month|by month|each month|every month|a month|month by month|months)\b"),
+        ("week", r"\b(?:weekly|per week|by week|each week|every week|a week|week by week|weeks)\b"),
+        ("day", r"\b(?:daily|per day|by day|each day|every day|a day|day by day|days)\b"),
+    ]
+    for g, pat in grains:
+        if t.first(pat):
+            grain = grain or g
     # ---- measure
     measure = None
     distinct = t.first(rf"\b(?:how many|number of|count of)\s+(?:different\s+|unique\s+|distinct\s+|new\s+)?({ANY_NOUN})\b|\b(?:different|unique|distinct)\s+({ANY_NOUN})\b")
@@ -543,20 +573,6 @@ def parse(text: str, idx: EntityIndex, bounds: tuple[dt.date | None, dt.date | N
         elif t.first(r"\bhours?\b|\bhrs?\b|\blistening time\b|\btime (?:listened|spent|listening)\b|\bhow (?:long|much)\b|\btime\b"):
             measure = "hours"
 
-    # ---- time grain and split
-    grain = None
-    grains = [
-        ("weekday", r"\b(?:(?:by |per |each )?days? of (?:the )?week|by weekday|per weekday|which day|what day|each weekday)\b"),
-        ("hour", r"\b(?:(?:by |per |each )?(?:hour|time)s? of (?:the )?day|hourly|by hour|per hour|each hour|what time)\b"),
-        ("year", r"\b(?:yearly|annual(?:ly)?|per year|by year|each year|every year|a year|year by year|year on year|years)\b"),
-        ("quarter", r"\b(?:quarterly|per quarter|by quarter|each quarter)\b"),
-        ("month", r"\b(?:monthly|per month|by month|each month|every month|a month|month by month|months)\b"),
-        ("week", r"\b(?:weekly|per week|by week|each week|every week|a week|week by week|weeks)\b"),
-        ("day", r"\b(?:daily|per day|by day|each day|every day|a day|day by day|days)\b"),
-    ]
-    for g, pat in grains:
-        if t.first(pat):
-            grain = grain or g
     trend = bool(t.first(r"\bover time\b|\btrend(?:s)?\b|\bover the years\b|\bthrough the years\b|\bhistory of\b|\bgraph\b|\bchart\b"))
     split = None
     m = t.first(rf"\b(?:by|per|for each|each|split by|broken down by|across)\s+(artist|band|song|track|album|podcast|show|country|platform|device|weekday|hour|year)s?\b")
