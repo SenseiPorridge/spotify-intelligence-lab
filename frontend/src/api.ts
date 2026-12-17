@@ -93,6 +93,7 @@ export const api = {
     return fetch(`/api/top?${q}`).then((r) => j<any>(r));
   },
   recap: (year: number) => fetch(`/api/recap?year=${year}`).then((r) => j<any>(r)),
+  periodRecap: (kind: string, key: string | null) => fetch(`/api/recap/period?kind=${kind}${key ? `&key=${key}` : ""}`).then((r) => j<any>(r)),
   activity: (year: number) => fetch(`/api/activity?year=${year}`).then((r) => j<any>(r)),
   habits: () => fetch("/api/habits").then((r) => j<any>(r)),
   discovery: () => fetch("/api/discovery").then((r) => j<any>(r)),

@@ -6,12 +6,13 @@ import { Library } from "./Library";
 import { AlbumPage, ArtistPage, TrackPage } from "./Pages";
 import { HabitsPage, HistoryPage, TopPage } from "./Explore";
 import { RecapPage } from "./Recap";
+import { PeriodRecapPage } from "./PeriodRecap";
 import { SavedPage } from "./Saved";
 import { go, href, parseRoute, type Route } from "./nav";
 import "./styles.css";
 
 const TITLES: Record<Route["page"], string> = {
-  home: "My Music", ask: "Ask", saved: "Saved", library: "Data Library", artist: "Artist", track: "Track", album: "Album", top: "Top charts", recap: "Recap", habits: "Habits", history: "History",
+  home: "My Music", ask: "Ask", saved: "Saved", library: "Data Library", artist: "Artist", track: "Track", album: "Album", top: "Top charts", recap: "Recap", periodrecap: "Recap", habits: "Habits", history: "History",
 };
 
 function App() {
@@ -43,7 +44,7 @@ function App() {
       <nav className="side" aria-label="Main">
         <div className="brand">Spotify<br />Intelligence Lab</div>
         {nav.map(([p, l, h]) => (
-          <a key={p} href={h} className={`navlink ${route.page === p ? "on" : ""}`} aria-current={route.page === p ? "page" : undefined}>{l}</a>
+          <a key={p} href={h} className={`navlink ${(route.page === p || (p === "recap" && route.page === "periodrecap")) ? "on" : ""}`} aria-current={route.page === p || (p === "recap" && route.page === "periodrecap") ? "page" : undefined}>{l}</a>
         ))}
       </nav>
       <main id="content" tabIndex={-1}>
@@ -54,6 +55,7 @@ function App() {
         {route.page === "artist" && <ArtistPage key={route.name} name={route.name} />}
         {route.page === "album" && <AlbumPage key={route.artist + "/" + route.album} artist={route.artist} album={route.album} />}
         {route.page === "top" && <TopPage key={route.kind} kind={route.kind} />}
+        {route.page === "periodrecap" && <PeriodRecapPage key={route.kind} kind={route.kind} keyId={route.key} />}
         {route.page === "recap" && <RecapPage year={route.year} />}
         {route.page === "habits" && <HabitsPage />}
         {route.page === "history" && <HistoryPage />}

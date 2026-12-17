@@ -24,7 +24,7 @@ Checked 17 Dec 2026 against the apps' own store pages and release notes ([Wrappe
 | Mood / energy / danceability | stats.fm | None | **Open**: Spotify closed its audio-features API to new apps; needs another free source |
 | Friends, compare, leaderboards, mainstream meter, musical matches | all three | None | **Open, out of scope for a private local app** (needs other users' data) |
 | Live scrobbling of new plays | Last.fm, stats.fm | None | **Open**: only the export is read; needs Spotify login or a Last.fm bridge |
-| Share cards for Instagram | stats.fm, Wrapped | None | **Open**: small, can add (PNG of recap) |
-| Weekly/monthly report email | Last.fm | None | **Open**: recap works for any year, month/week variant is next |
+| Share cards for Instagram | stats.fm, Wrapped | None | **Closed**: "Share image" on year, month and week recaps, drawn in the browser, saved as PNG (no upload, no paid service) |
+| Weekly/monthly report email | Last.fm | None | **Closed in app**: month and week recaps (Monday to Sunday, vs previous period, per-day chart); emailing is out of scope for a local app |
 
-Suggested next: month/week recaps, share-card images.
+Suggested next: see the master plan.
