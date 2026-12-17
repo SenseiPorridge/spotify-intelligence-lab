@@ -58,6 +58,14 @@ CREATE TABLE IF NOT EXISTS rejected_rows (
     raw        VARCHAR
 );
 CREATE TABLE IF NOT EXISTS settings (key VARCHAR PRIMARY KEY, value VARCHAR);
+CREATE TABLE IF NOT EXISTS saved_questions (
+    id         INTEGER PRIMARY KEY,      -- assigned as max(id) + 1 (survives backup/restore)
+    title      VARCHAR NOT NULL,
+    question   VARCHAR,                  -- what was typed, if anything
+    spec       VARCHAR NOT NULL,         -- QuerySpec as JSON; re-run live so answers follow new data
+    pinned     BOOLEAN NOT NULL DEFAULT false,
+    created_at TIMESTAMPTZ DEFAULT now()
+);
 """
 
 
@@ -108,6 +116,13 @@ class Database:
 
     def play_count(self) -> int:
         return int(self.scalar("SELECT count(*) FROM plays") or 0)
+
+    @property
+    def data_dir(self):
+        from pathlib import Path
+        if self.path == ":memory:":
+            return Path(os.environ.get("SIL_HOME", Path.home() / ".spotify-intelligence-lab"))
+        return Path(self.path).resolve().parent
 
     def close(self) -> None:
         self.con.close()

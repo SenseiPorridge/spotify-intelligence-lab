@@ -3,30 +3,53 @@ import { createRoot } from "react-dom/client";
 import { AskPage } from "./Ask";
 import { Home } from "./Home";
 import { Library } from "./Library";
+import { ArtistPage, TrackPage } from "./Pages";
+import { SavedPage } from "./Saved";
+import { go, href, parseRoute, type Route } from "./nav";
 import "./styles.css";
 
-type Page = "home" | "ask" | "library";
+const TITLES: Record<Route["page"], string> = {
+  home: "My Music", ask: "Ask", saved: "Saved", library: "Data Library", artist: "Artist", track: "Track",
+};
 
 function App() {
-  // ?q=... opens the Ask page with that question (handy for bookmarks).
-  const initialQ = new URLSearchParams(location.search).get("q");
-  const [page, setPage] = useState<Page>(initialQ ? "ask" : "home");
-  const [seed, setSeed] = useState<string | null>(initialQ);
+  // Old-style ?q=… links still open the Ask page.
+  const legacyQ = new URLSearchParams(location.search).get("q");
+  if (legacyQ && !location.hash) history.replaceState(null, "", location.pathname + href.ask(legacyQ));
+
+  const [route, setRoute] = useState<Route>(parseRoute(location.hash));
   const [version, setVersion] = useState(0);
-  const ask = (q: string) => { setSeed(q); setPage("ask"); };
-  useEffect(() => { document.title = `${page === "home" ? "My Music" : page === "ask" ? "Ask" : "Data Library"} · Spotify Intelligence Lab`; }, [page]);
-  const nav: [Page, string][] = [["home", "My Music"], ["ask", "Ask"], ["library", "Data Library"]];
+  useEffect(() => {
+    const on = () => { setRoute(parseRoute(location.hash)); document.getElementById("content")?.focus(); };
+    addEventListener("hashchange", on);
+    return () => removeEventListener("hashchange", on);
+  }, []);
+  useEffect(() => {
+    const what = route.page === "artist" ? route.name : route.page === "track" ? route.track : TITLES[route.page];
+    document.title = `${what} · Spotify Intelligence Lab`;
+  }, [route]);
+
+  const ask = (q: string) => go(href.ask(q));
+  const nav: [Route["page"], string, string][] = [
+    ["home", "My Music", href.home()], ["ask", "Ask", href.ask()], ["saved", "Saved", href.saved()],
+    ["library", "Data Library", href.library()],
+  ];
   return (
     <div className="app">
-      <a className="skip" href="#content">Skip to content</a>
+      <a className="skip" href="#content" onClick={(e) => { e.preventDefault(); document.getElementById("content")?.focus(); }}>Skip to content</a>
       <nav className="side" aria-label="Main">
         <div className="brand">Spotify<br />Intelligence Lab</div>
-        {nav.map(([p, l]) => <button key={p} className={page === p ? "on" : ""} aria-current={page === p ? "page" : undefined} onClick={() => setPage(p)}>{l}</button>)}
+        {nav.map(([p, l, h]) => (
+          <a key={p} href={h} className={`navlink ${route.page === p ? "on" : ""}`} aria-current={route.page === p ? "page" : undefined}>{l}</a>
+        ))}
       </nav>
       <main id="content" tabIndex={-1}>
-        {page === "home" && <Home key={version} onAsk={ask} onImport={() => setPage("library")} />}
-        {page === "ask" && <AskPage seed={seed} onSeedUsed={() => setSeed(null)} />}
-        {page === "library" && <Library onChanged={() => setVersion((v) => v + 1)} />}
+        {route.page === "home" && <Home key={version} onAsk={ask} onImport={() => go(href.library())} />}
+        {route.page === "ask" && <AskPage seed={route.q} onSeedUsed={() => {}} />}
+        {route.page === "saved" && <SavedPage key={version} />}
+        {route.page === "library" && <Library onChanged={() => setVersion((v) => v + 1)} />}
+        {route.page === "artist" && <ArtistPage key={route.name} name={route.name} />}
+        {route.page === "track" && <TrackPage key={route.artist + "/" + route.track} artist={route.artist} track={route.track} />}
       </main>
     </div>
   );

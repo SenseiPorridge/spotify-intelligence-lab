@@ -2,22 +2,44 @@ import { useEffect, useState } from "react";
 import { api, fmt, fmtDate, type Answer } from "./api";
 import { Chart } from "./Chart";
 import { EXAMPLES } from "./Ask";
+import { href } from "./nav";
+import { PinnedAnswers } from "./Saved";
+
+type Range = { label: string; from: string | null; to: string | null };
+
+function ranges(first: string, last: string): Range[] {
+  const out: Range[] = [{ label: "All time", from: null, to: null }];
+  const end = new Date(last + "T00:00:00Z");
+  const yearAgo = new Date(end); yearAgo.setUTCFullYear(end.getUTCFullYear() - 1); yearAgo.setUTCDate(yearAgo.getUTCDate() + 1);
+  const next = new Date(end); next.setUTCDate(end.getUTCDate() + 1);
+  out.push({ label: "Last 12 months", from: yearAgo.toISOString().slice(0, 10), to: next.toISOString().slice(0, 10) });
+  for (let y = +last.slice(0, 4); y >= +first.slice(0, 4); y--) out.push({ label: String(y), from: `${y}-01-01`, to: `${y + 1}-01-01` });
+  return out;
+}
 
 export function Home({ onAsk, onImport }: { onAsk: (q: string) => void; onImport: () => void }) {
   const [d, setD] = useState<any>(null);
   const [heat, setHeat] = useState<Answer | null>(null);
   const [trend, setTrend] = useState<Answer | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [range, setRange] = useState<Range>({ label: "All time", from: null, to: null });
+  const [allRanges, setAllRanges] = useState<Range[]>([]);
 
   useEffect(() => {
-    api.dashboard().then((x) => {
+    api.dashboard(range.from, range.to).then((x) => {
       setD(x);
       if (!x.empty) {
-        api.ask("when do I listen?", null).then(setHeat).catch(() => {});
-        api.ask("hours by month", null).then(setTrend).catch(() => {});
+        if (!allRanges.length) setAllRanges(ranges(x.coverage.first_day, x.coverage.last_day));
+        const period = range.from ? { date_from: range.from, date_to: range.to } : {};
+        const base = { measure: "hours", split_by: null, top_n: null, artists: [], exclude_artists: [], tracks: [], albums: [],
+          shows: [], date_from: null, date_to: null, period_label: null, weekdays: [], hours: [], countries: [], media: "music",
+          exclude_skipped: false, combine: false, percent: false, cumulative: false } as any;
+        const days = range.from ? (new Date(range.to!).getTime() - new Date(range.from).getTime()) / 864e5 : 9999;
+        api.query({ ...base, ...period, time_grain: "hour", split_by: "weekday" }).then(setHeat).catch(() => {});
+        api.query({ ...base, ...period, time_grain: days <= 400 ? "week" : "month" }).then(setTrend).catch(() => {});
       }
     }).catch((e) => setErr(String(e)));
-  }, []);
+  }, [range]); // eslint-disable-line
 
   if (err) return (
     <div className="callout bad" role="alert">
@@ -60,21 +82,26 @@ export function Home({ onAsk, onImport }: { onAsk: (q: string) => void; onImport
     <div className="home">
       <header className="pagehead">
         <h1>My Music</h1>
-        <span className="muted">{fmtDate(d.coverage.first_day)} – {fmtDate(d.coverage.last_day)} · times in {d.coverage.timezone}</span>
+        <span className="muted">{fmtDate(d.range.from)} – {fmtDate(d.range.to)} · times in {d.coverage.timezone}</span>
+        <label className="rangebar">Period
+          <select value={range.label} onChange={(e) => setRange(allRanges.find((r) => r.label === e.target.value)!)}>
+            {allRanges.map((r) => <option key={r.label}>{r.label}</option>)}
+          </select>
+        </label>
       </header>
       <div className="tiles">{tiles.map(([l, v]) => <div key={l} className="tile"><div className="v">{v}</div><div className="l">{l}</div></div>)}</div>
       <div className="tiles small">{small.map(([l, v]) => <div key={l} className="tile"><div className="v">{v}</div><div className="l">{l}</div></div>)}</div>
 
       <div className="grid2">
         <div className="card">
-          <h2>Hours of music per month</h2>
+          <h2>Hours of music per {trend?.result?.spec.time_grain === "week" ? "week" : "month"}</h2>
           {trend?.result ? <Chart result={trend.result} height={280} /> : <div className="skel" style={{ height: 280 }} />}
         </div>
-        <TopList title="Top artists" rows={d.top_artists} onPick={(n) => onAsk(`"${n}" monthly hours`)} />
+        <TopList title="Top artists" rows={d.top_artists} link={(r) => href.artist(r.name)} />
       </div>
       <div className="grid2">
-        <TopList title="Top tracks" rows={d.top_tracks} />
-        <TopList title="Top albums" rows={d.top_albums} />
+        <TopList title="Top tracks" rows={d.top_tracks} link={(r) => href.track(r.artist, r.track)} />
+        <TopList title="Top albums" rows={d.top_albums} link={(r) => href.artist(r.artist)} />
       </div>
       <div className="grid2">
         <div className="card">
@@ -91,6 +118,7 @@ export function Home({ onAsk, onImport }: { onAsk: (q: string) => void; onImport
           ))}
         </div>
       </div>
+      <PinnedAnswers />
       <div className="card">
         <h2>Ask something</h2>
         <div className="examples">{EXAMPLES.map((q) => <button key={q} className="chip ex" onClick={() => onAsk(q)}>{q}</button>)}</div>
@@ -99,7 +127,7 @@ export function Home({ onAsk, onImport }: { onAsk: (q: string) => void; onImport
   );
 }
 
-function TopList({ title, rows, onPick }: { title: string; rows: any[]; onPick?: (n: string) => void }) {
+function TopList({ title, rows, link }: { title: string; rows: any[]; link?: (r: any) => string }) {
   return (
     <div className="card">
       <h2>{title}</h2>
@@ -109,7 +137,7 @@ function TopList({ title, rows, onPick }: { title: string; rows: any[]; onPick?:
           {rows.map((r, i) => (
             <tr key={r.name}>
               <td className="n muted">{i + 1}</td>
-              <td>{onPick ? <button className="link" onClick={() => onPick(r.name)}>{r.name}</button> : r.name}</td>
+              <td>{link ? <a href={link(r)}>{r.name}</a> : r.name}</td>
               <td className="n">{fmt(r.hours)}</td><td className="n">{fmt(r.plays)}</td>
             </tr>
           ))}

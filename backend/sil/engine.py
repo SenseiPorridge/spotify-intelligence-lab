@@ -73,6 +73,7 @@ class Result:
     sql: str = ""
     params: list = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    entities: list[dict | None] = field(default_factory=list)   # per row, for click-through to pages
 
     def to_dict(self) -> dict:
         def enc(v):
@@ -93,6 +94,7 @@ class Result:
             "sql": self.sql,
             "params": [enc(p) for p in self.params],
             "notes": self.notes,
+            "entities": self.entities,
         }
 
 
@@ -211,6 +213,7 @@ def _ranking(db, spec, m_expr, m_label) -> Result:
     limit = spec.top_n if spec.top_n else (None if spec.split_by not in ENTITY_SPLITS else 10)
     order = "value DESC, k" if spec.split_by in ENTITY_SPLITS else "k"
     sql = (f"SELECT {key} AS k, any_value({label}) AS label, {m_expr} AS value, "
+           f"any_value(artist) AS ent_artist, any_value(track) AS ent_track, any_value(album) AS ent_album, "
            f"count(*) FILTER (WHERE ms_played >= {MIN_PLAY_MS}) AS plays, sum(ms_played) / 3600000.0 AS hours "
            f"FROM plays {where} GROUP BY 1 ORDER BY {order}")
     if limit:
@@ -224,6 +227,16 @@ def _ranking(db, spec, m_expr, m_label) -> Result:
         have = {r["k"]: r for r in rows}
         rows = [have.get(k, {"k": k, "label": k, "value": 0, "plays": 0, "hours": 0.0}) for k in CYCLIC[spec.split_by]]
     out = []
+    entities: list[dict | None] = []
+    for r in rows:
+        if spec.split_by == "artist":
+            entities.append({"kind": "artist", "artist": r["label"]})
+        elif spec.split_by == "track" and r.get("ent_artist"):
+            entities.append({"kind": "track", "artist": r["ent_artist"], "track": r["ent_track"]})
+        elif spec.split_by == "album" and r.get("ent_artist"):
+            entities.append({"kind": "artist", "artist": r["ent_artist"]})
+        else:
+            entities.append(None)
     for i, r in enumerate(rows, 1):
         v = r["value"] or 0
         if spec.percent:
@@ -238,7 +251,8 @@ def _ranking(db, spec, m_expr, m_label) -> Result:
     notes = []
     if limit and len(rows) == limit:
         notes.append(f"Top {limit} shown. Ties are broken alphabetically.")
-    return Result(spec, view, m_label, cols, out, total=total, sql=sql, params=params, notes=notes)
+    return Result(spec, view, m_label, cols, out, total=total, sql=sql, params=params, notes=notes,
+                  entities=entities)
 
 
 def _buckets(db, spec) -> list:

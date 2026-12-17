@@ -77,6 +77,57 @@ export function Library({ onChanged }: { onChanged: () => void }) {
           </div>
         </>
       )}
+      <Backups onChanged={async () => { await load(); onChanged(); }} />
+    </div>
+  );
+}
+
+function Backups({ onChanged }: { onChanged: () => Promise<void> }) {
+  const [list, setList] = useState<{ folder: string; backups: any[] } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ kind: "good" | "bad"; text: string } | null>(null);
+  const load = () => api.backups().then(setList).catch((e) => setMsg({ kind: "bad", text: String(e) }));
+  useEffect(() => { load(); }, []);
+  const act = async (fn: () => Promise<any>, ok: (r: any) => string) => {
+    setBusy(true); setMsg(null);
+    try { const r = await fn(); setMsg({ kind: "good", text: ok(r) }); await load(); }
+    catch (e) { setMsg({ kind: "bad", text: String(e).replace(/^Error: /, "") }); } finally { setBusy(false); }
+  };
+  const restoreText = (r: any) => `Restored ${fmt(r.restored.plays)} plays and ${fmt(r.restored.saved_questions ?? 0)} saved questions.` +
+    (r.safety_backup ? ` Your library as it was just before is kept as ${r.safety_backup}.` : "");
+  const restore = (name: string) => {
+    if (!confirm("Replace your whole library with this backup? Your current library is backed up automatically first.")) return;
+    act(async () => { const r = await api.restoreNamed(name); await onChanged(); return r; }, restoreText);
+  };
+  return (
+    <div className="card">
+      <h2>Backup and restore</h2>
+      <p className="note">A backup holds everything: plays, imports, settings and saved questions, as one zip of Parquet files.
+        Backups are kept in <code>{list?.folder ?? "…"}</code>. Copy them somewhere safe (another drive or cloud folder).</p>
+      <div className="row" style={{ marginBottom: ".75rem" }}>
+        <button disabled={busy} onClick={() => act(api.createBackup, (r) => `Backup made: ${r.name} (${fmt(r.counts.plays)} plays).`)}>Back up now</button>
+        <label className="ghost-btn">
+          <input type="file" accept=".zip" className="sr-only" disabled={busy} onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (f && confirm(`Replace your whole library with ${f.name}? Your current library is backed up automatically first.`))
+              act(async () => { const r = await api.restoreUpload(f); await onChanged(); return r; }, restoreText);
+          }} />
+          <span className="ghost-btn-inner">Restore from a file…</span>
+        </label>
+      </div>
+      {msg && <div className={`callout ${msg.kind}`} role="status">{msg.text}</div>}
+      {list && list.backups.length > 0 && (
+        <table className="backup-list"><thead><tr><th>Backup</th><th className="n">Plays</th><th className="n">Saved</th><th className="n">Size</th><th></th></tr></thead>
+          <tbody>{list.backups.map((b) => (
+            <tr key={b.name}>
+              <td>{new Date(b.created_at).toLocaleString("en-GB")}{b.name.includes("-before-") && <span className="muted"> (automatic)</span>}</td>
+              <td className="n">{fmt(b.counts?.plays)}</td><td className="n">{fmt(b.counts?.saved_questions ?? 0)}</td>
+              <td className="n">{(b.size / 1048576).toFixed(1)} MB</td>
+              <td><div className="row"><a href={`/api/backups/${encodeURIComponent(b.name)}`} download>Download</a>
+                <button className="ghost" disabled={busy} onClick={() => restore(b.name)}>Restore</button></div></td>
+            </tr>))}</tbody></table>
+      )}
     </div>
   );
 }

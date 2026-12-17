@@ -126,7 +126,9 @@ export function buildOption(r: Result): echarts.EChartsCoreOption | null {
   return null;
 }
 
-export function Chart({ result, height = 380 }: { result: Result; height?: number }) {
+export function Chart({ result, height = 380, onPick }: {
+  result: Result; height?: number; onPick?: (dataIndex: number, seriesName: string) => void;
+}) {
   const el = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!el.current) return;
@@ -134,6 +136,10 @@ export function Chart({ result, height = 380 }: { result: Result; height?: numbe
     if (!opt || result.rows.length === 0) return;
     const chart = echarts.init(el.current, undefined, { renderer: "svg" });
     chart.setOption(opt);
+    if (onPick) {
+      chart.on("click", (p: any) => onPick(p.dataIndex, p.seriesName));
+      chart.getZr().setCursorStyle("pointer");
+    }
     const ro = new ResizeObserver(() => chart.resize());
     ro.observe(el.current);
     return () => { ro.disconnect(); chart.dispose(); };

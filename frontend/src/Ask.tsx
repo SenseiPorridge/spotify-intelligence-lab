@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { api, fmt, type Answer, type Chip, type Grain, type Measure, type Result, type Spec } from "./api";
 import { Chart, xLabel } from "./Chart";
+import { go, href } from "./nav";
+import { SaveButton } from "./Saved";
 
 const MEASURES: [Measure, string][] = [
   ["hours", "Hours"], ["minutes", "Minutes"], ["plays", "Plays (30s+)"], ["streams", "Streams (any length)"],
@@ -78,12 +80,12 @@ export function AskPage({ seed, onSeedUsed }: { seed: string | null; onSeedUsed:
           {turns.map((t, i) => <li key={i} className={i === turns.length - 1 ? "on" : ""}>{t.question}</li>)}
         </ol>
       )}
-      {current && <div style={{ opacity: busy ? .55 : 1, transition: "opacity .15s" }}><AnswerView answer={current} onEdit={edit} onSuggest={(s) => ask(s, true)} /></div>}
+      {current && <div style={{ opacity: busy ? .55 : 1, transition: "opacity .15s" }}><AnswerView answer={current} question={turns[turns.length - 1].question} onEdit={edit} onSuggest={(s) => ask(s, true)} /></div>}
     </div>
   );
 }
 
-function AnswerView({ answer, onEdit, onSuggest }: { answer: Answer; onEdit: (s: Spec, label: string) => void; onSuggest: (s: string) => void }) {
+function AnswerView({ answer, question, onEdit, onSuggest }: { answer: Answer; question: string; onEdit: (s: Spec, label: string) => void; onSuggest: (s: string) => void }) {
   const [editing, setEditing] = useState(false);
   if (!answer.spec) {
     return (
@@ -129,13 +131,24 @@ function AnswerView({ answer, onEdit, onSuggest }: { answer: Answer; onEdit: (s:
       </div>}
       {editing && <SpecEditor spec={spec} onChange={(s) => onEdit(s, "edited the question")} />}
       {answer.error && <div className="callout bad">{answer.error}</div>}
-      {answer.result && <ResultView r={answer.result} />}
+      {answer.result && <ResultView r={answer.result} question={question} />}
     </section>
   );
 }
 
-function ResultView({ r }: { r: Result }) {
+/** Where a click on row i (or on a series) of an answer should go, if anywhere. */
+export function pickTarget(r: Result, i: number, seriesName?: string): string | null {
+  const e = r.entities?.[i];
+  if (e?.kind === "artist") return href.artist(e.artist);
+  if (e?.kind === "track") return href.track(e.artist, e.track);
+  if (seriesName && r.spec.split_by === "artist" && r.series.includes(seriesName)) return href.artist(seriesName);
+  if (r.series.length === 1 && r.spec.artists.length === 1) return href.artist(r.spec.artists[0]);
+  return null;
+}
+
+export function ResultView({ r, question, compact = false }: { r: Result; question?: string; compact?: boolean }) {
   const [showSql, setShowSql] = useState(false);
+  const [showTable, setShowTable] = useState(!compact);
   const download = () => {
     const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const csv = [r.columns.map(esc).join(","), ...r.rows.map((row) => row.map(esc).join(","))].join("\n");
@@ -154,10 +167,10 @@ function ResultView({ r }: { r: Result }) {
       ) : r.view === "number" ? (
         <div className="hero"><div className="num">{fmt(r.total, digits)}</div><div className="unit">{r.measure_label}</div></div>
       ) : (
-        <div className="card"><Chart result={r} height={r.view === "bar" && r.columns.length === 3 ? Math.max(240, r.rows.length * 30) : 400} /></div>
+        <div className="card"><Chart result={r} onPick={(i, sn) => { const t = pickTarget(r, i, sn); if (t) go(t); }} height={r.view === "bar" && r.columns.length === 3 ? Math.max(240, r.rows.length * 30) : 400} /></div>
       )}
       {r.notes.map((n, i) => <p key={i} className="note">{n}</p>)}
-      {r.view !== "number" && r.rows.length > 0 && (
+      {r.view !== "number" && r.rows.length > 0 && showTable && (
         <div className="card table-wrap" tabIndex={0} aria-label="Answer table">
           <table>
             <thead><tr>{r.columns.map((c, j) => <th key={c} className={j > 0 && typeof r.rows[0]?.[j] === "number" ? "n" : ""}>{c}</th>)}</tr></thead>
@@ -166,6 +179,8 @@ function ResultView({ r }: { r: Result }) {
         </div>
       )}
       <div className="tools">
+        {!compact && <SaveButton spec={r.spec} question={question ?? null} />}
+        {compact && r.view !== "number" && <button className="ghost" aria-expanded={showTable} onClick={() => setShowTable(!showTable)}>{showTable ? "Hide" : "Show"} table</button>}
         <button className="ghost" onClick={download}>Download CSV</button>
         <button className="ghost" aria-expanded={showSql} onClick={() => setShowSql(!showSql)}>{showSql ? "Hide" : "Show"} how this was calculated</button>
       </div>

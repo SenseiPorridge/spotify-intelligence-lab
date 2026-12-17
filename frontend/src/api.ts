@@ -38,7 +38,12 @@ export interface Result {
   sql: string;
   params: unknown[];
   notes: string[];
+  entities?: (Entity | null)[];
 }
+
+export type Entity = { kind: "artist"; artist: string } | { kind: "track"; artist: string; track: string };
+
+export interface Saved { id: number; title: string; question: string | null; spec: Spec; pinned: boolean; created_at: string }
 
 export interface Chip { field: string; label: string; value?: string }
 
@@ -68,7 +73,29 @@ const post = (url: string, body: unknown) =>
 
 export const api = {
   status: () => fetch("/api/status").then((r) => j<any>(r)),
-  dashboard: () => fetch("/api/dashboard").then((r) => j<any>(r)),
+  dashboard: (from?: string | null, to?: string | null) => {
+    const q = new URLSearchParams();
+    if (from) q.set("date_from", from);
+    if (to) q.set("date_to", to);
+    return fetch(`/api/dashboard?${q}`).then((r) => j<any>(r));
+  },
+  artist: (name: string) => fetch(`/api/artist?name=${encodeURIComponent(name)}`).then((r) => j<any>(r)),
+  track: (artist: string, track: string) =>
+    fetch(`/api/track?artist=${encodeURIComponent(artist)}&track=${encodeURIComponent(track)}`).then((r) => j<any>(r)),
+  saved: () => fetch("/api/saved").then((r) => j<Saved[]>(r)),
+  save: (title: string, question: string | null, spec: Spec, pinned = false) =>
+    post("/api/saved", { title, question, spec, pinned }).then((r) => j<{ id: number }>(r)),
+  updateSaved: (id: number, patch: Partial<Pick<Saved, "title" | "pinned" | "spec">>) =>
+    fetch(`/api/saved/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) }).then((r) => j<any>(r)),
+  deleteSaved: (id: number) => fetch(`/api/saved/${id}`, { method: "DELETE" }).then((r) => j<any>(r)),
+  backups: () => fetch("/api/backups").then((r) => j<{ folder: string; backups: any[] }>(r)),
+  createBackup: () => fetch("/api/backups", { method: "POST" }).then((r) => j<any>(r)),
+  restoreNamed: (name: string) => fetch(`/api/backups/${encodeURIComponent(name)}/restore`, { method: "POST" }).then((r) => j<any>(r)),
+  restoreUpload: (file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return fetch("/api/restore", { method: "POST", body: fd }).then((r) => j<any>(r));
+  },
   quality: () => fetch("/api/quality").then((r) => j<any>(r)),
   ask: (text: string, previous: Spec | null) => post("/api/ask", { text, previous }).then((r) => j<Answer>(r)),
   query: (spec: Spec) => post("/api/query", { spec }).then((r) => j<Answer>(r)),

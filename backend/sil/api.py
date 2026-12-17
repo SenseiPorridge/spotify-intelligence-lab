@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import engine, grammar, importer, insights
+from . import backup, engine, grammar, importer, insights, pages
 from .db import Database
 from .spec import QuerySpec
 
@@ -148,8 +148,121 @@ def set_tz(body: TzBody):
 
 @app.delete("/api/library")
 def clear_library():
-    importer.clear_library(get_db())
+    db = get_db()
+    safety = backup.create_backup(db, "before-clear") if db.play_count() else None
+    importer.clear_library(db)
     state.index = None
+    return {"ok": True, "safety_backup": safety["name"] if safety else None}
+
+
+# --- backup and restore ---------------------------------------------------------
+
+@app.get("/api/backups")
+def list_backups():
+    db = get_db()
+    return {"folder": str(backup.backup_dir(db)), "backups": backup.list_backups(db)}
+
+
+@app.post("/api/backups")
+def create_backup():
+    return backup.create_backup(get_db())
+
+
+@app.get("/api/backups/{name}")
+def download_backup(name: str):
+    try:
+        path = backup.backup_path(get_db(), name)
+    except backup.BackupError as exc:
+        raise HTTPException(404, str(exc))
+    return FileResponse(path, media_type="application/zip", filename=name)
+
+
+@app.post("/api/backups/{name}/restore")
+def restore_named(name: str):
+    db = get_db()
+    try:
+        out = backup.restore_backup(db, backup.backup_path(db, name))
+    except backup.BackupError as exc:
+        raise HTTPException(400, str(exc))
+    state.index = None
+    return out
+
+
+@app.post("/api/restore")
+async def restore_upload(file: UploadFile = File(...)):
+    db = get_db()
+    with tempfile.TemporaryDirectory(prefix="sil-restore-up-") as tmp:
+        dest = Path(tmp) / "upload.zip"
+        size = 0
+        with dest.open("wb") as out:
+            while chunk := await file.read(1 << 20):
+                size += len(chunk)
+                if size > MAX_UPLOAD:
+                    raise HTTPException(413, "That file is larger than 2 GB.")
+                out.write(chunk)
+        try:
+            res = backup.restore_backup(db, dest)
+        except backup.BackupError as exc:
+            raise HTTPException(400, str(exc))
+    state.index = None
+    return res
+
+
+# --- artist and track pages -------------------------------------------------------
+
+@app.get("/api/artist")
+def artist(name: str):
+    try:
+        return jsonable_encoder(pages.artist_page(get_db(), name))
+    except pages.NotFound:
+        raise HTTPException(404, f"“{name}” isn't in your listening history.")
+
+
+@app.get("/api/track")
+def track(artist: str, track: str):
+    try:
+        return jsonable_encoder(pages.track_page(get_db(), artist, track))
+    except pages.NotFound:
+        raise HTTPException(404, f"“{track}” by {artist} isn't in your listening history.")
+
+
+# --- saved questions ------------------------------------------------------------
+
+class SaveBody(BaseModel):
+    title: str
+    question: Optional[str] = None
+    spec: QuerySpec
+    pinned: bool = False
+
+
+class SavedPatch(BaseModel):
+    title: Optional[str] = None
+    pinned: Optional[bool] = None
+    spec: Optional[QuerySpec] = None
+
+
+@app.get("/api/saved")
+def saved_list():
+    return jsonable_encoder(pages.list_saved(get_db()))
+
+
+@app.post("/api/saved")
+def saved_create(body: SaveBody):
+    return pages.save_question(get_db(), body.title, body.question, body.spec, body.pinned)
+
+
+@app.patch("/api/saved/{qid}")
+def saved_update(qid: int, body: SavedPatch):
+    try:
+        pages.update_saved(get_db(), qid, body.title, body.pinned, body.spec)
+    except pages.NotFound:
+        raise HTTPException(404, "No such saved question.")
+    return {"ok": True}
+
+
+@app.delete("/api/saved/{qid}")
+def saved_delete(qid: int):
+    pages.delete_saved(get_db(), qid)
     return {"ok": True}
 
 
