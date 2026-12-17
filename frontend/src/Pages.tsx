@@ -74,7 +74,7 @@ export function ArtistPage({ name }: { name: string }) {
           ]} />
           <h2 style={{ marginTop: "1rem" }}>Albums</h2>
           <table><thead><tr><th>Album</th><th className="n">Hours</th><th className="n">Songs</th></tr></thead>
-            <tbody>{d.albums.map((a: any) => <tr key={a.album}><td>{a.album}</td><td className="n">{fmt(a.hours)}</td><td className="n">{a.tracks}</td></tr>)}</tbody></table>
+            <tbody>{d.albums.map((a: any) => <tr key={a.album}><td><a href={href.album(d.artist, a.album)}>{a.album}</a></td><td className="n">{fmt(a.hours)}</td><td className="n">{a.tracks}</td></tr>)}</tbody></table>
         </div>
       </div>
     </div>
@@ -121,6 +121,39 @@ export function TrackPage({ artist, track }: { artist: string; track: string }) 
           <h2 style={{ marginTop: "1rem" }}>When you play it</h2>
           <Chart result={d.clock} height={260} />
         </div>
+      </div>
+    </div>
+  );
+}
+
+export function AlbumPage({ artist, album }: { artist: string; album: string }) {
+  const { d, err } = useLoad(() => api.album(artist, album));
+  if (err) return <div className="callout warn" role="alert">{err} <a href={href.artist(artist)}>Go to {artist}</a></div>;
+  if (!d) return <Loading />;
+  const h = d.headline;
+  return (
+    <div className="album">
+      <div className="crumbs"><a href={href.home()}>My Music</a> / <a href={href.artist(d.artist)}>{d.artist}</a> / Album</div>
+      <header className="pagehead"><h1>{d.album}</h1>
+        <span className="muted">by <a href={href.artist(d.artist)}>{d.artist}</a> · #{fmt(h.rank)} of your albums by hours</span></header>
+      <div className="tiles">
+        {[["Hours", fmt(h.hours, 1)], ["Plays (30s+)", fmt(h.plays)], ["Songs played", fmt(h.tracks)], ["Days listened", fmt(h.active_days)]].map(([l, v]) =>
+          <div key={l} className="tile"><div className="v">{v}</div><div className="l">{l}</div></div>)}
+      </div>
+      <div className="card"><h2>Hours per month</h2><Chart result={d.monthly} height={240} /></div>
+      <div className="grid2">
+        <div className="card"><h2>Songs on this album</h2>
+          <table><thead><tr><th>#</th><th>Song</th><th className="n">Plays</th><th className="n">Hours</th><th className="n">Skip rate</th></tr></thead>
+            <tbody>{d.tracks.map((t: any, i: number) => <tr key={t.track}><td className="n muted">{i + 1}</td><td><a href={href.track(d.artist, t.track)}>{t.track}</a></td>
+              <td className="n">{fmt(t.plays)}</td><td className="n">{fmt(t.hours)}</td><td className="n">{fmt(t.skip_rate)}%</td></tr>)}</tbody></table></div>
+        <div className="card"><h2>Year by year</h2>
+          <table><thead><tr><th>Year</th><th className="n">Hours</th><th className="n">Plays</th></tr></thead>
+            <tbody>{d.years.map((y: any) => <tr key={y.year}><td>{y.year}</td><td className="n">{fmt(y.hours)}</td><td className="n">{fmt(y.plays)}</td></tr>)}</tbody></table>
+          <dl className="facts" style={{ marginTop: "1rem" }}>
+            <div><dt>First play</dt><dd>{dt(h.first_ts)}</dd></div><div><dt>Latest play</dt><dd>{dt(h.last_ts)}</dd></div>
+            <div><dt>Longest run of days</dt><dd>{d.records.streak ? `${d.records.streak.days} days from ${fmtDate(d.records.streak.start)}` : "–"}</dd></div>
+            <div><dt>Skip rate</dt><dd>{fmt(h.skip_rate)}%</dd></div>
+          </dl></div>
       </div>
     </div>
   );

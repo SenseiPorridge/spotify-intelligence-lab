@@ -3,13 +3,15 @@ import { createRoot } from "react-dom/client";
 import { AskPage } from "./Ask";
 import { Home } from "./Home";
 import { Library } from "./Library";
-import { ArtistPage, TrackPage } from "./Pages";
+import { AlbumPage, ArtistPage, TrackPage } from "./Pages";
+import { HabitsPage, HistoryPage, TopPage } from "./Explore";
+import { RecapPage } from "./Recap";
 import { SavedPage } from "./Saved";
 import { go, href, parseRoute, type Route } from "./nav";
 import "./styles.css";
 
 const TITLES: Record<Route["page"], string> = {
-  home: "My Music", ask: "Ask", saved: "Saved", library: "Data Library", artist: "Artist", track: "Track",
+  home: "My Music", ask: "Ask", saved: "Saved", library: "Data Library", artist: "Artist", track: "Track", album: "Album", top: "Top charts", recap: "Recap", habits: "Habits", history: "History",
 };
 
 function App() {
@@ -25,13 +27,14 @@ function App() {
     return () => removeEventListener("hashchange", on);
   }, []);
   useEffect(() => {
-    const what = route.page === "artist" ? route.name : route.page === "track" ? route.track : TITLES[route.page];
+    const what = route.page === "artist" ? route.name : route.page === "album" ? route.album : route.page === "track" ? route.track : TITLES[route.page];
     document.title = `${what} · Spotify Intelligence Lab`;
   }, [route]);
 
   const ask = (q: string) => go(href.ask(q));
   const nav: [Route["page"], string, string][] = [
-    ["home", "My Music", href.home()], ["ask", "Ask", href.ask()], ["saved", "Saved", href.saved()],
+    ["home", "My Music", href.home()], ["top", "Top charts", href.top()], ["recap", "Recap", href.recap()],
+    ["habits", "Habits", href.habits()], ["history", "History", href.history()], ["ask", "Ask", href.ask()], ["saved", "Saved", href.saved()],
     ["library", "Data Library", href.library()],
   ];
   return (
@@ -49,6 +52,11 @@ function App() {
         {route.page === "saved" && <SavedPage key={version} />}
         {route.page === "library" && <Library onChanged={() => setVersion((v) => v + 1)} />}
         {route.page === "artist" && <ArtistPage key={route.name} name={route.name} />}
+        {route.page === "album" && <AlbumPage key={route.artist + "/" + route.album} artist={route.artist} album={route.album} />}
+        {route.page === "top" && <TopPage key={route.kind} kind={route.kind} />}
+        {route.page === "recap" && <RecapPage year={route.year} />}
+        {route.page === "habits" && <HabitsPage />}
+        {route.page === "history" && <HistoryPage />}
         {route.page === "track" && <TrackPage key={route.artist + "/" + route.track} artist={route.artist} track={route.track} />}
       </main>
     </div>

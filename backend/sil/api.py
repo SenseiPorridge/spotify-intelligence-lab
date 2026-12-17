@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import ai_bridge, backup, engine, grammar, importer, insights, pages
+from . import ai_bridge, backup, charts, engine, grammar, importer, insights, pages
 from .db import Database
 from .spec import QuerySpec
 
@@ -263,6 +263,55 @@ def track(artist: str, track: str):
     except pages.NotFound:
         raise HTTPException(404, f"“{track}” by {artist} isn't in your listening history.")
 
+
+
+# --- charts, recap, habits, history ---------------------------------------------------
+
+def _bad(fn, *a, **k):
+    try:
+        return jsonable_encoder(fn(get_db(), *a, **k))
+    except charts.BadRequest as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/top")
+def top(kind: str = "artist", date_from: Optional[dt.date] = None, date_to: Optional[dt.date] = None,
+        sort: str = "plays", limit: int = 100):
+    return _bad(charts.top_chart, kind, date_from, date_to, sort, limit)
+
+
+@app.get("/api/recap")
+def recap(year: int):
+    return _bad(charts.recap, year)
+
+
+@app.get("/api/activity")
+def activity(year: int):
+    return _bad(charts.activity, year)
+
+
+@app.get("/api/habits")
+def habits(date_from: Optional[dt.date] = None, date_to: Optional[dt.date] = None):
+    return _bad(charts.habits, date_from, date_to)
+
+
+@app.get("/api/discovery")
+def discovery(date_from: Optional[dt.date] = None, date_to: Optional[dt.date] = None):
+    return _bad(charts.discovery, date_from, date_to)
+
+
+@app.get("/api/history")
+def history(q: str = "", date_from: Optional[dt.date] = None, date_to: Optional[dt.date] = None,
+            limit: int = 50, offset: int = 0):
+    return _bad(charts.history, q, date_from, date_to, limit, offset)
+
+
+@app.get("/api/album")
+def album(artist: str, album: str):
+    try:
+        return jsonable_encoder(charts.album_page(get_db(), artist, album))
+    except pages.NotFound:
+        raise HTTPException(404, f"“{album}” by {artist} isn't in your listening history.")
 
 # --- saved questions ------------------------------------------------------------
 
