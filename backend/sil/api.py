@@ -6,6 +6,7 @@ import datetime as dt
 import json
 import shutil
 import tempfile
+import os
 from pathlib import Path
 from typing import Optional
 
@@ -440,7 +441,8 @@ def saved_delete(qid: int):
 
 
 # Serve the built frontend if it exists (frontend/dist), so one command runs the app.
-_dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+# The packaged Windows app bundles it and sets SIL_FRONTEND_DIST (see backend/sil/launcher.py).
+_dist = Path(os.environ.get("SIL_FRONTEND_DIST") or Path(__file__).resolve().parents[2] / "frontend" / "dist")
 if _dist.exists():
     app.mount("/assets", StaticFiles(directory=_dist / "assets"), name="assets")
 
