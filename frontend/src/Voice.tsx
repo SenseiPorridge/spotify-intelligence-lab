@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   browserState, getVoicePref, installBrowserVoice, listenInBrowser, listenOnPc, onVoicePref, setVoicePref, tidyTranscript,
   voiceInfo, type BrowserState, type Listening, type VoicePref,
-} from "./voice";
+} from "./voiceEngine";
 
 type Phase = "idle" | "listening" | "reading";
 

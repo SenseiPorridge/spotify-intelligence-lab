@@ -1,0 +1,47 @@
+name: Windows app
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: ["installer/**", "backend/sil/launcher.py", ".github/workflows/windows-app.yml"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: pip install -r installer/requirements-build.txt
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - run: python installer/make_icon.py
+      - run: pyinstaller --noconfirm --clean installer/spotify-intelligence-lab.spec
+      - name: Smoke test the packaged app
+        shell: pwsh
+        run: |
+          $env:SIL_HOME = "$PWD\smoke-home"
+          $p = Start-Process dist\SpotifyIntelligenceLab\SpotifyIntelligenceLab.exe -PassThru
+          $ok = $false
+          foreach ($i in 1..60) {
+            Start-Sleep 1
+            try { if ((Invoke-WebRequest http://127.0.0.1:8765/api/status -UseBasicParsing).StatusCode -eq 200) { $ok = $true; break } } catch {}
+          }
+          if ($ok) { $home_ = (Invoke-WebRequest http://127.0.0.1:8765/ -UseBasicParsing).Content; if ($home_ -notmatch "<div id=") { $ok = $false } }
+          Stop-Process $p -Force
+          if (Test-Path smoke-home\app.log) { Get-Content smoke-home\app.log }
+          if (-not $ok) { throw "Packaged app did not serve the site" }
+      - run: choco install innosetup -y --no-progress
+      - run: iscc /DAppVersion=0.1.0 installer\installer.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SpotifyIntelligenceLab-Setup
+          path: dist-installer/SpotifyIntelligenceLab-Setup.exe
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with: { files: dist-installer/SpotifyIntelligenceLab-Setup.exe }
