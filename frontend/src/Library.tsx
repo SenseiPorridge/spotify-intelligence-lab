@@ -1,3 +1,4 @@
+import { VoiceSetup } from "./Voice";
 import { useEffect, useState } from "react";
 import { api, fmt, fmtDate } from "./api";
 
@@ -78,6 +79,7 @@ export function Library({ onChanged }: { onChanged: () => void }) {
         </>
       )}
       {q && !q.empty && <MusicData />}
+      <div className="card"><VoiceSetup /></div>
       <Backups onChanged={async () => { await load(); onChanged(); }} />
     </div>
   );

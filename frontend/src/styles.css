@@ -184,6 +184,24 @@ code { background: var(--surface-2); padding: .1rem .35rem; border-radius: 4px; 
 @media (max-width: 800px) { .controls { gap: .6rem; } }
 .axis { display: flex; justify-content: space-between; color: var(--text-2); font-size: .8rem; margin-top: .25rem; }
 
+/* Voice questions */
+.askbar { position: relative; flex-wrap: wrap; }
+.askbar > button.mic { min-width: 0; width: 3.1rem; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: var(--surface-2); color: var(--text); border: 1px solid var(--line); transition: box-shadow .08s; }
+.askbar > button.mic:hover:not(:disabled) { border-color: var(--accent); filter: none; }
+.askbar > button.mic.listening { background: var(--bad); border-color: var(--bad); color: #fff; animation: pulse 1.2s ease-in-out infinite; }
+.voicehint { flex-basis: 100%; order: 10; margin: -.1rem 0 0 .2rem; font-size: .85rem; color: var(--text-2); }
+.voicehint.bad { color: var(--bad); }
+.voicepop { position: absolute; top: calc(100% + .5rem); right: 0; z-index: 20; width: min(560px, 100%); box-shadow: 0 10px 30px #000a; animation: rise .15s; }
+.voicesetup h2 { margin-bottom: .4rem; }
+.voiceopts { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin: .75rem 0; }
+@media (max-width: 700px) { .voiceopts { grid-template-columns: 1fr; } }
+.voiceopt { border: 1px solid var(--line); border-radius: 10px; padding: .75rem; background: var(--surface-2); }
+.voiceopt.on { border-color: var(--accent); }
+.voiceopt p, .voiceopt .p { margin: .35rem 0 .6rem; color: var(--text-2); font-size: .88rem; line-height: 1.4; }
+.voiceopt pre { margin: .4rem 0; padding: .5rem .6rem; background: var(--bg); border-radius: 6px; font-size: .78rem; white-space: pre-wrap; overflow-wrap: break-word; color: var(--text); }
+.note.heard { margin: 0 0 .6rem; }
+.pill { display: inline-block; font-size: .8rem; padding: .15rem .6rem; border-radius: 999px; background: #338ced33; color: var(--accent); }
+.note.bad { color: var(--bad); }
 /* share image preview + recap period tabs */
 .modal { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: grid; place-items: center; z-index: 50; padding: 1rem; }
 .modal-body { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1rem; width: min(520px, 100%); display: grid; gap: .75rem; }

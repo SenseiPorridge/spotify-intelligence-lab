@@ -1,0 +1,3 @@
+# Optional: voice questions transcribed on this PC with Whisper (free, offline after the first model download).
+# Used only when SIL_VOICE_MODEL is set, e.g. small.en. See README "Voice questions".
+faster-whisper>=1.2,<2
