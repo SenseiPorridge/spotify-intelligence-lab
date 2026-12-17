@@ -25,17 +25,19 @@ export function Library({ onChanged }: { onChanged: () => void }) {
       <label className={`drop card ${drag ? "on" : ""}`}
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); upload(e.dataTransfer.files); }}>
-        <input type="file" multiple accept=".zip,.json" onChange={(e) => upload(e.target.files)} hidden />
-        <b>{busy ? "Importing…" : "Drop your Spotify export here, or click to choose"}</b>
+        <input type="file" multiple accept=".zip,.json" className="sr-only" onChange={(e) => upload(e.target.files)} />
+        <b>{busy ? <><span className="spinner" /> Importing… large exports can take a minute</> : "Drop your Spotify export here, or click to choose"}</b>
         <span className="muted">The zip as Spotify sent it, or the Streaming_History_Audio_*.json files. Importing the same files twice changes nothing.</span>
       </label>
-      {err && <div className="callout bad">{err}</div>}
+      {err && <div className="callout bad" role="alert">{err}</div>}
       {report && (
-        <div className={`callout ${report.status === "ok" ? "good" : "warn"}`}>
+        <div role="status" className={`callout ${report.status === "ok" ? "good" : "warn"}`}>
           {report.status === "ok" && <>Imported <b>{fmt(report.rows_accepted)}</b> plays from {report.files.filter((f: any) => f.kind !== "skipped").length} files. {fmt(report.rows_duplicate)} duplicates skipped, {fmt(report.rows_rejected)} rows rejected.</>}
           {report.warnings.map((w: string) => <div key={w}>{w}</div>)}
         </div>
       )}
+      {!q && !err && <div className="skel" style={{ height: 160 }} aria-busy="true" />}
+      {q && q.empty && <div className="card empty"><b>No data yet</b>Import your export above, or the sample data, to see your library.</div>}
       {q && !q.empty && (
         <>
           <div className="tiles small">

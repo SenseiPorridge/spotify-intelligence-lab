@@ -19,8 +19,19 @@ export function Home({ onAsk, onImport }: { onAsk: (q: string) => void; onImport
     }).catch((e) => setErr(String(e)));
   }, []);
 
-  if (err) return <div className="callout bad">Can't reach the local service: {err}</div>;
-  if (!d) return <p className="muted">Loading…</p>;
+  if (err) return (
+    <div className="callout bad" role="alert">
+      <b>Can't reach the app's local service.</b> Make sure the start script window is still open, then
+      <button className="chip" style={{ marginLeft: ".5rem" }} onClick={() => location.reload()}>Try again</button>
+      <div className="note">{err}</div>
+    </div>
+  );
+  if (!d) return (
+    <div aria-busy="true" aria-label="Loading your music">
+      <div className="tiles">{[0, 1, 2, 3].map((i) => <div key={i} className="skel" style={{ height: 88 }} />)}</div>
+      <div className="skel" style={{ height: 300 }} />
+    </div>
+  );
   if (d.empty) {
     return (
       <div className="welcome card">
@@ -32,6 +43,7 @@ export function Home({ onAsk, onImport }: { onAsk: (q: string) => void; onImport
           <li>When the email arrives, download the zip and drop it into the Data Library.</li>
         </ol>
         <button onClick={onImport}>Go to Data Library</button>
+        <p className="note">No export yet? You can still try the app: the README explains how to load the made-up sample data.</p>
       </div>
     );
   }
@@ -56,7 +68,7 @@ export function Home({ onAsk, onImport }: { onAsk: (q: string) => void; onImport
       <div className="grid2">
         <div className="card">
           <h2>Hours of music per month</h2>
-          {trend?.result && <Chart result={trend.result} height={280} />}
+          {trend?.result ? <Chart result={trend.result} height={280} /> : <div className="skel" style={{ height: 280 }} />}
         </div>
         <TopList title="Top artists" rows={d.top_artists} onPick={(n) => onAsk(`"${n}" monthly hours`)} />
       </div>
@@ -67,7 +79,7 @@ export function Home({ onAsk, onImport }: { onAsk: (q: string) => void; onImport
       <div className="grid2">
         <div className="card">
           <h2>When you listen</h2>
-          {heat?.result && <Chart result={heat.result} height={300} />}
+          {heat?.result ? <Chart result={heat.result} height={300} /> : <div className="skel" style={{ height: 300 }} />}
         </div>
         <div className="card">
           <h2>Records and finds</h2>
