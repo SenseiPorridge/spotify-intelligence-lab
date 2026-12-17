@@ -183,3 +183,15 @@ code { background: var(--surface-2); padding: .1rem .35rem; border-radius: 4px; 
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .5rem; }
 @media (max-width: 800px) { .controls { gap: .6rem; } }
 .axis { display: flex; justify-content: space-between; color: var(--text-2); font-size: .8rem; margin-top: .25rem; }
+
+/* share image preview + recap period tabs */
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: grid; place-items: center; z-index: 50; padding: 1rem; }
+.modal-body { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1rem; width: min(520px, 100%); display: grid; gap: .75rem; }
+.modal-body .row { display: flex; gap: .5rem; justify-content: flex-end; }
+.tabs { display: inline-flex; gap: .25rem; background: var(--surface-2); padding: .2rem; border-radius: 10px; }
+.tabs a { padding: .35rem .8rem; border-radius: 8px; color: var(--text-2); text-decoration: none; }
+.tabs a.on { background: var(--surface); color: var(--text); }
+.stepper { display: inline-flex; gap: .5rem; align-items: center; }
+.daybars { display: flex; align-items: flex-end; gap: 3px; height: 120px; }
+.daybars div { flex: 1; background: #338ced; border-radius: 3px 3px 0 0; min-height: 2px; }
+.daybars div.zero { background: var(--line); }

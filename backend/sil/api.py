@@ -292,6 +292,12 @@ def recap(year: int):
     return _bad(charts.recap, year)
 
 
+@app.get("/api/recap/period")
+def recap_period(kind: str, key: str | None = None):
+    from .period_recap import period_recap
+    return _bad(period_recap, kind, key)
+
+
 @app.get("/api/activity")
 def activity(year: int):
     return _bad(charts.activity, year)

@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { api, fmt, fmtDate } from "./api";
 import { SERIES } from "./Chart";
 import { href } from "./nav";
+import { ShareButton } from "./ShareButton";
+import { RecapTabs } from "./PeriodRecap";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -33,7 +35,18 @@ export function RecapPage({ year: want }: { year: number | null }) {
   );
   return (
     <div className="recap">
-      <header className="pagehead"><h1>{d.year} recap</h1>
+      <header className="pagehead"><h1>{d.year} recap</h1><RecapTabs on="year" />
+        <ShareButton filename={`recap-${d.year}.png`} card={{
+          kicker: "Year recap", title: String(d.year),
+          stats: [["Hours", fmt(h.hours, 0)], ["Plays", fmt(h.plays)], ["Artists", fmt(h.artists)], ["Active days", fmt(h.active_days)]],
+          lists: [
+            { heading: "Top artists", rows: d.top_artists.map((r: any) => [r.name, `${fmt(r.plays)} plays`]) },
+            { heading: "Top songs", rows: d.top_tracks.map((r: any) => [r.name, `${fmt(r.plays)} plays`]) },
+            { heading: "Top albums", rows: d.top_albums.map((r: any) => [r.name, `${fmt(r.plays)} plays`]) },
+          ],
+          bars: d.months.map((m: any) => ({ label: MONTHS[m.m - 1], value: m.hours })),
+          barsCaption: "Hours per month, January to December",
+        }} />
         <label className="rangebar">Year
           <select value={d.year} onChange={(e) => setYear(+e.target.value)}>{d.years_available.map((y: number) => <option key={y}>{y}</option>)}</select></label>
       </header>

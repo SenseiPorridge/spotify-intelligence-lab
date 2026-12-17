@@ -10,6 +10,7 @@ export type Route =
   | { page: "album"; artist: string; album: string }
   | { page: "top"; kind: string }
   | { page: "recap"; year: number | null }
+  | { page: "periodrecap"; kind: "month" | "week"; key: string | null }
   | { page: "habits" }
   | { page: "history" };
 
@@ -24,7 +25,8 @@ export function parseRoute(hash: string): Route {
     case "track": if (parts[1] && parts[2]) return { page: "track", artist: parts[1], track: parts[2] }; break;
     case "album": if (parts[1] && parts[2]) return { page: "album", artist: parts[1], album: parts[2] }; break;
     case "top": return { page: "top", kind: ["artist", "track", "album"].includes(parts[1]) ? parts[1] : "artist" };
-    case "recap": return { page: "recap", year: parts[1] && /^\d{4}$/.test(parts[1]) ? +parts[1] : null };
+    case "recap": if (parts[1] === "month" || parts[1] === "week") return { page: "periodrecap", kind: parts[1], key: parts[2] ?? null };
+      return { page: "recap", year: parts[1] && /^\d{4}$/.test(parts[1]) ? +parts[1] : null };
     case "habits": return { page: "habits" };
     case "history": return { page: "history" };
   }
@@ -40,6 +42,7 @@ export const href = {
   artist: (name: string) => `#/artist/${enc(name)}`,
   album: (artist: string, album: string) => `#/album/${enc(artist)}/${enc(album)}`,
   top: (kind = "artist") => `#/top/${kind}`,
+  periodRecap: (kind: "month" | "week", key?: string) => (key ? `#/recap/${kind}/${key}` : `#/recap/${kind}`),
   recap: (year?: number) => (year ? `#/recap/${year}` : "#/recap"),
   habits: () => "#/habits",
   history: () => "#/history",
