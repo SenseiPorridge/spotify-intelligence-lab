@@ -119,6 +119,7 @@ export const api = {
     fd.append("file", file);
     return fetch("/api/restore", { method: "POST", body: fd }).then((r) => j<any>(r));
   },
+  insights: (asOf: string | null) => fetch(`/api/insights${asOf ? `?as_of=${asOf}` : ""}`).then((r) => j<any>(r)),
   quality: () => fetch("/api/quality").then((r) => j<any>(r)),
   ask: (text: string, previous: Spec | null) => post("/api/ask", { text, previous }).then((r) => j<Answer>(r)),
   query: (spec: Spec) => post("/api/query", { spec }).then((r) => j<Answer>(r)),
