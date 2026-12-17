@@ -1,4 +1,6 @@
 """Voice questions: transcripts are tidied by code, and speech never changes how a question is answered."""
+import io
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -30,6 +32,7 @@ def client(db):
     ("top albums in twenty-twenty", "top albums in 2020"),
     ("Don't count Dr. Hook in twenty twenty-four", "Don't count Dr. Hook in 2024"),
     ("  Top 10 songs   this year? ", "Top 10 songs this year?"),
+    ("Monthly hours form my top six artists", "Monthly hours for my top six artists"),
 ])
 def test_spoken_years_become_digits(index, said, text):
     assert voice.tidy(said, index) == text
@@ -81,6 +84,7 @@ def test_transcribe_uses_whisper_then_tidies(client, monkeypatch):
     monkeypatch.setenv("SIL_VOICE_MODEL", "small.en")
     monkeypatch.setattr(voice, "installed", lambda: True)
     monkeypatch.setattr(voice._model, "get", lambda name, device: Fake())
+    monkeypatch.setattr(voice, "decode_audio", lambda audio: io.BytesIO(audio))
     r = client.post("/api/voice/transcribe", files={"audio": ("q.webm", b"RIFFaudio", "audio/webm")}).json()
     assert r == {"raw": "Top artists in twenty twenty two.", "text": "Top artists in 2022.", "language": "en", "seconds": 2.4}
     assert seen["audio"] == b"RIFFaudio" and seen["language"] == "en" and seen["vad_filter"] is True
@@ -92,3 +96,21 @@ def test_empty_and_oversized_audio_rejected(client, monkeypatch):
     assert client.post("/api/voice/transcribe", files={"audio": ("q.webm", b"", "audio/webm")}).status_code == 400
     monkeypatch.setattr(voice, "MAX_AUDIO_BYTES", 10)
     assert client.post("/api/voice/transcribe", files={"audio": ("q.webm", b"x" * 11, "audio/webm")}).status_code == 413
+
+
+def test_decode_audio_resamples_to_16k_mono():
+    av = pytest.importorskip("av")    # only installed with the optional voice extra
+    np = pytest.importorskip("numpy")
+    buf = io.BytesIO()
+    with av.open(buf, mode="w", format="webm") as box:  # what Chrome and Edge record
+        st = box.add_stream("libopus", rate=48000, layout="stereo")
+        t = np.arange(48000) / 48000
+        tone = (np.sin(2 * np.pi * 440 * t) * 8000).astype(np.int16)
+        frame = av.AudioFrame.from_ndarray(np.stack([tone, tone]).reshape(1, -1), format="s16", layout="stereo")
+        frame.rate = 48000
+        for pkt in st.encode(frame):
+            box.mux(pkt)
+        for pkt in st.encode(None):
+            box.mux(pkt)
+    samples = voice.decode_audio(buf.getvalue())
+    assert samples.dtype == np.float32 and 15000 < len(samples) < 17500 and 0.1 < abs(samples).max() < 0.5

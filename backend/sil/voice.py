@@ -28,7 +28,7 @@ HINT_CHARS = 600                    # Whisper reads at most ~224 tokens of promp
 
 
 def settings() -> dict:
-    """Off unless SIL_VOICE_MODEL is set. SIL_VOICE_DEVICE: cpu (default), cuda or auto."""
+    """Off unless SIL_VOICE_MODEL is set. SIL_VOICE_DEVICE: cpu (default), cuda, or auto (graphics card if it works)."""
     return {"model": os.environ.get("SIL_VOICE_MODEL", "").strip(),
             "device": os.environ.get("SIL_VOICE_DEVICE", "cpu").strip() or "cpu",
             "language": os.environ.get("SIL_VOICE_LANGUAGE", "").strip() or None}
@@ -46,8 +46,8 @@ def status() -> dict:
     cfg = settings()
     if not cfg["model"]:
         return {"enabled": False}
-    return {"enabled": True, "model": cfg["model"], "device": cfg["device"], "installed": installed(),
-            "loaded": _model.key is not None}
+    return {"enabled": True, "model": cfg["model"], "device": _model.device or cfg["device"],
+            "installed": installed(), "loaded": _model.key is not None}
 
 
 # --------------------------------------------------------------------------- names to listen for
@@ -169,27 +169,88 @@ def tidy(text: str, index: EntityIndex | None = None) -> str:
                 continue
         i += 1
     out.append(text[pos:])
-    return "".join(out).strip()
+    s = "".join(out).strip()
+    # Common mishearing: "for my top 6" heard as "form my top 6". Left alone if the phrase is in a name.
+    s = re.sub(r"\b([Ff])orm (my|the|all)\b",
+               lambda m: m.group(0) if _in_a_name(m.group(0), index) else f"{m.group(1)}or {m.group(2)}", s)
+    return s
 
 
 # --------------------------------------------------------------------------- Whisper
+
+def _add_nvidia_dlls() -> None:
+    """Windows: let CTranslate2 find cuBLAS/cuDNN installed as pip packages (nvidia-cublas-cu12 etc.)."""
+    if os.name != "nt":
+        return
+    import site
+    import sys
+    for base in [*site.getsitepackages(), site.getusersitepackages(), *sys.path]:
+        root = os.path.join(base, "nvidia")
+        if not os.path.isdir(root):
+            continue
+        for pkg in os.listdir(root):
+            d = os.path.join(root, pkg, "bin")
+            if os.path.isdir(d) and d not in os.environ.get("PATH", ""):
+                os.add_dll_directory(d)
+                os.environ["PATH"] = d + os.pathsep + os.environ.get("PATH", "")
+
 
 class _Model:
     def __init__(self):
         self.key: tuple | None = None
         self.model = None
+        self.device: str | None = None      # what it really runs on: cpu or cuda
         self.lock = threading.Lock()
 
-    def get(self, name: str, device: str):
+    def _load(self, name: str, device: str):
         from faster_whisper import WhisperModel
+        if device == "cuda":
+            _add_nvidia_dlls()
+            m = WhisperModel(name, device="cuda", compute_type="float16")
+            import numpy as np
+            list(m.transcribe(np.zeros(16000, dtype=np.float32), language="en")[0])  # CUDA libraries load here
+            return m
+        return WhisperModel(name, device="cpu", compute_type="int8")
+
+    def get(self, name: str, device: str):
         if self.key != (name, device):
-            compute = "int8" if device == "cpu" else "default"
-            self.model = WhisperModel(name, device=device, compute_type=compute)
+            if device in ("cuda", "auto"):
+                try:
+                    self.model, self.device = self._load(name, "cuda"), "cuda"
+                except Exception:
+                    if device == "cuda":
+                        raise
+                    self.model, self.device = self._load(name, "cpu"), "cpu"
+            else:
+                self.model, self.device = self._load(name, "cpu"), "cpu"
             self.key = (name, device)
         return self.model
 
 
 _model = _Model()
+
+
+def decode_audio(audio: bytes, rate: int = 16000):
+    """Any browser recording -> 16 kHz mono float32 samples, using PyAV (installed with faster-whisper).
+
+    Done here rather than by faster-whisper's own decoder, which passes an argument that newer PyAV
+    versions (19+) no longer accept.
+    """
+    import av
+    import numpy as np
+
+    parts = []
+    with av.open(io.BytesIO(audio), mode="r") as box:
+        stream = next(s for s in box.streams if s.type == "audio")
+        resampler = av.AudioResampler(format="s16", layout="mono", rate=rate)
+        for frame in box.decode(stream):
+            for out in resampler.resample(frame):
+                parts.append(out.to_ndarray().reshape(-1))
+        for out in resampler.resample(None):           # flush
+            parts.append(out.to_ndarray().reshape(-1))
+    if not parts:
+        return np.zeros(0, dtype=np.float32)
+    return np.concatenate(parts).astype(np.float32) / 32768.0
 
 
 def transcribe(audio: bytes, index: EntityIndex | None = None) -> dict:
@@ -204,7 +265,7 @@ def transcribe(audio: bytes, index: EntityIndex | None = None) -> dict:
     with _model.lock:
         model = _model.get(cfg["model"], cfg["device"])
         segments, info = model.transcribe(
-            io.BytesIO(audio), language=language, beam_size=5, vad_filter=True,
+            decode_audio(audio), language=language, beam_size=5, vad_filter=True,
             initial_prompt=hint_prompt(index) if index else None, condition_on_previous_text=False)
         raw = " ".join(s.text.strip() for s in segments).strip()
     return {"raw": raw, "text": tidy(raw, index), "language": getattr(info, "language", language),

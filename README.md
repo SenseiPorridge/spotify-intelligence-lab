@@ -132,8 +132,13 @@ number still comes from the exact stats engine. The app never uses cloud speech 
 - **Whisper on this PC:** works in any browser and is best with artist names (it is told your most-played
   artists). Start the app with `$env:SIL_VOICE_MODEL = "small.en"; powershell -ExecutionPolicy Bypass -File .\start.ps1`.
   start.ps1 then installs `faster-whisper`, and the first question downloads the model once (about 480 MB).
-  Optional: `SIL_VOICE_DEVICE=cuda` for an NVIDIA graphics card, `SIL_VOICE_LANGUAGE` for another language
-  (with a model without `.en`, such as `small`).
+  With an NVIDIA graphics card add `$env:SIL_VOICE_DEVICE = "cuda"` (start.ps1 then also installs about 1 GB
+  of CUDA libraries; `auto` falls back to the processor if the card can't be used). `SIL_VOICE_LANGUAGE`
+  sets another language (with a model without `.en`, such as `small`).
+
+  Tested on an i5-12600KF / RTX 4070 PC with `small.en`, 10 spoken questions: about 1.7 s a question on the
+  processor, 0.12 s on the graphics card, and 9 of 10 read exactly right (the tenth still gave the right
+  answer with a note about one misheard word).
 
 Spoken years are turned into digits ("twenty twenty three" becomes 2023) unless the words are part of a
 name in your history. The app shows what it heard above the answer.
