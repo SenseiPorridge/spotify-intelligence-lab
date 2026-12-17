@@ -10,7 +10,7 @@ Every number comes from an exact calculation on your own data. There is no AI in
 
 You do this once. After that, step 5 is all you ever need.
 
-1. **Install Python 3.13** from https://www.python.org/downloads/windows/. On the first installer screen, tick **"Add python.exe to PATH"** and also keep the **py launcher** option ticked.
+1. **Install Python 3.13 or newer** (3.14 works too) from https://www.python.org/downloads/windows/. On the first installer screen, tick **"Add python.exe to PATH"** and also keep the **py launcher** option ticked.
 2. **Install Node.js (LTS)** from https://nodejs.org. Accept the defaults.
 3. **Get the code.** Easiest: on https://github.com/SenseiPorridge/spotify-intelligence-lab click the green **Code** button, then **Download ZIP**, then right-click the zip and **Extract All**. (If you use Git: `git clone https://github.com/SenseiPorridge/spotify-intelligence-lab.git`.)
 4. **Open PowerShell in that folder.** Open the extracted folder in File Explorer, click the address bar, type `powershell` and press Enter.
@@ -23,7 +23,11 @@ You do this once. After that, step 5 is all you ever need.
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ```
 
-(If Windows marks the downloaded zip as untrusted, `Unblock-File .\start.ps1` also helps.)
+If the zip came from a download and Windows still blocks the script, unblock the files first (this was needed on a real test PC):
+
+```
+Get-ChildItem -Recurse . | Unblock-File
+```
 
 **If `py` or `npm` is "not recognized":** close and reopen PowerShell after installing, and check Python was installed with "Add to PATH".
 
