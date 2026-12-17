@@ -12,6 +12,7 @@ invented: when, how often, skips, tastes changing over the years.
 Usage:
     python generate_sample.py --out ../sample-data            # ~150k plays
     python generate_sample.py --out big --target-plays 1000000  # stress test
+    python generate_sample.py --out big --target-plays 1500000 --start-year 2014   # heavy listener, 12+ years
     python generate_sample.py --out x --playlist my_export.csv  # another playlist (Exportify CSV or our TSV)
     python generate_sample.py --out x --synthetic               # fully made-up artists (fallback)
 
@@ -404,7 +405,12 @@ def main() -> None:
     p.add_argument("--playlist", type=Path, default=None,
                    help="playlist file (our TSV or an Exportify CSV); default: the bundled Musical Emporium list")
     p.add_argument("--synthetic", action="store_true", help="ignore playlists, invent every artist")
+    p.add_argument("--start-year", type=int, default=None,
+                   help="start listening on 1 March of this year instead of 2019 (e.g. 2014 for a 12-year history)")
     args = p.parse_args()
+    if args.start_year:
+        global START
+        START = dt.date(args.start_year, 3, 1)
     playlist = None if args.synthetic else (args.playlist or (DEFAULT_PLAYLIST if DEFAULT_PLAYLIST.exists() else None))
     if args.playlist and not args.playlist.exists():
         raise SystemExit(f"playlist file not found: {args.playlist}")
