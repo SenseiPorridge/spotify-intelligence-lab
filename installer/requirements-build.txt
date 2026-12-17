@@ -1,0 +1,5 @@
+# Only needed to build the Windows app (not to run from source).
+-r ../backend/requirements.txt
+pyinstaller>=6.10
+pystray>=0.19
+pillow>=10
