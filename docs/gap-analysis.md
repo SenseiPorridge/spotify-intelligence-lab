@@ -19,12 +19,12 @@ Checked 17 Dec 2026 against the apps' own store pages and release notes ([Wrappe
 | Beyond them: listening sessions, how streams end, shuffle/offline share, device families | nobody | None | **Closed** |
 | Ask any question in plain words, SQL shown | nobody | Yes | Ahead |
 | Backup/restore, your data stays on your PC | nobody | Yes | Ahead |
-| Top genres, genre charts | all three | None | **Open**: not in the export; needs a free music-data source (MusicBrainz) |
-| Listening Age (release years) | Wrapped | None | **Open**: needs release year, same source as genres |
+| Top genres, genre charts | all three | None | **Closed (PR 6)**: optional free MusicBrainz lookup; top genres for any period, genre filters and genre-over-time in the Ask box, coverage shown on every answer |
+| Listening Age (release years) | Wrapped | None | **Closed (PR 6)**: release year and decade of every album (MusicBrainz), listening by decade, median release year in Recap, "released in the 90s" filters |
 | Mood / energy / danceability | stats.fm | None | **Open**: Spotify closed its audio-features API to new apps; needs another free source |
 | Friends, compare, leaderboards, mainstream meter, musical matches | all three | None | **Open, out of scope for a private local app** (needs other users' data) |
 | Live scrobbling of new plays | Last.fm, stats.fm | None | **Open**: only the export is read; needs Spotify login or a Last.fm bridge |
 | Share cards for Instagram | stats.fm, Wrapped | None | **Open**: small, can add (PNG of recap) |
 | Weekly/monthly report email | Last.fm | None | **Open**: recap works for any year, month/week variant is next |
 
-Suggested next: genres and release years from MusicBrainz (free, optional, cached), month/week recaps, share-card images.
+Suggested next: month/week recaps, share-card images.

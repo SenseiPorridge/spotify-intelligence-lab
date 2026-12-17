@@ -77,7 +77,60 @@ export function Library({ onChanged }: { onChanged: () => void }) {
           </div>
         </>
       )}
+      {q && !q.empty && <MusicData />}
       <Backups onChanged={async () => { await load(); onChanged(); }} />
+    </div>
+  );
+}
+
+const dur = (s: number) => s < 90 ? `${Math.round(s)} seconds` : s < 5400 ? `${Math.round(s / 60)} minutes` : `${fmt(s / 3600, 1)} hours`;
+
+function MusicData() {
+  const [st, setSt] = useState<any>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const load = () => api.musicData().then(setSt).catch((e) => setErr(String(e)));
+  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    if (!st?.running) return;
+    const t = setInterval(load, 2000);
+    return () => clearInterval(t);
+  }, [st?.running]);
+  const act = (fn: () => Promise<any>) => { setErr(null); fn().then(setSt).catch((e) => setErr(String(e).replace(/^Error: /, ""))); };
+  if (!st) return null;
+  const c = st.coverage, job = st.job, left = st.pending.artists + st.pending.albums;
+  return (
+    <div className="card">
+      <h2>Genres and release years (optional)</h2>
+      <p className="note">Spotify's export has no genres or release dates. The app can look them up in <a href="https://musicbrainz.org" target="_blank" rel="noreferrer">MusicBrainz</a>,
+        a free, open music database. Only artist and album names are sent, never your listening. MusicBrainz allows one
+        request a second, so this runs in the background, most-listened first, and everything is saved on this PC: it never asks
+        twice. Then you can ask things like “my top genres in 2023” or “listening by release decade”.</p>
+      <div className="tiles small">
+        <div className="tile"><div className="v">{fmt(c.genre_pct, 0)}%</div><div className="l">of listening has genres ({fmt(c.artists_with_genres)} of {fmt(c.artists)} artists)</div></div>
+        <div className="tile"><div className="v">{fmt(c.year_pct, 0)}%</div><div className="l">has a release year ({fmt(c.albums_with_year)} of {fmt(c.albums)} albums)</div></div>
+        <div className="tile"><div className="v">{fmt(left)}</div><div className="l">names still to look up{left && !st.running ? ` (about ${dur(st.estimate_seconds)})` : ""}</div></div>
+      </div>
+      {st.running && (
+        <div className="callout good" role="status"><span className="spinner" /> Looking up {fmt(job.done)} of {fmt(job.todo)}
+          {job.current ? <>: <i>{job.current}</i></> : ""}{job.eta_seconds != null ? `. About ${dur(job.eta_seconds)} left.` : "."}
+          {" "}You can keep using the app; answers fill in as it goes.</div>
+      )}
+      {!st.running && job.message && <div className={`callout ${job.state === "failed" ? "bad" : "warn"}`}>{job.message}</div>}
+      {err && <div className="callout bad" role="alert">{err}</div>}
+      <div className="row">
+        {st.running
+          ? <button onClick={() => act(api.musicStop)} disabled={job.state === "stopping"}>{job.state === "stopping" ? "Stopping…" : "Stop"}</button>
+          : <>
+              <button disabled={!left} onClick={() => act(() => api.musicStart())}>{c.looked_up_any ? "Look up the rest" : "Look up"}</button>
+              {left > 200 && <button className="ghost" onClick={() => act(() => api.musicStart(200))}>Just my top 200</button>}
+              {c.looked_up_any && <button className="ghost" onClick={() => {
+                if (confirm("Forget every genre and release year looked up so far? Looking them up again takes as long as the first time.")) act(api.musicClear);
+              }}>Clear</button>}
+            </>}
+      </div>
+      <p className="note">Each artist gets their top {st.genres_per_artist} MusicBrainz genres (by votes); a play counts for each, so genre shares add
+        up to more than 100%. The release year is the album's first release. Names are only matched when they agree exactly
+        (ignoring case, accents and words like “Deluxe Edition”), so some stay unknown rather than risk a wrong match.</p>
     </div>
   );
 }

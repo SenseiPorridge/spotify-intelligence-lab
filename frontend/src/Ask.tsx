@@ -13,7 +13,8 @@ const GRAINS: [Grain | "", string][] = [
   ["day", "By day"], ["hour", "By hour of day"], ["weekday", "By day of week"],
 ];
 const SPLITS = [["", "None"], ["artist", "Artist"], ["track", "Track"], ["album", "Album"], ["show", "Podcast"],
-  ["weekday", "Day of week"], ["hour", "Hour"], ["year", "Year"], ["country", "Country"], ["platform", "Device"]];
+  ["weekday", "Day of week"], ["hour", "Hour"], ["year", "Year"], ["country", "Country"], ["platform", "Device"],
+  ["genre", "Genre"], ["decade", "Release decade"], ["release_year", "Release year"]];
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export const EXAMPLES = [
@@ -23,6 +24,8 @@ export const EXAMPLES = [
   "how many different artists per year",
   "skip rate by month in the last 2 years",
   "top albums on weekends since 2024",
+  "my top genres in 2023",
+  "listening by release decade",
 ];
 
 interface Turn { question: string; answer: Answer }
@@ -98,9 +101,10 @@ function AnswerView({ answer, question, onEdit, onSuggest }: { answer: Answer; q
   const spec = answer.spec;
   const removeChip = (c: Chip) => {
     const s: Spec = structuredClone(spec);
-    if (["artists", "exclude_artists", "tracks", "albums", "shows"].includes(c.field)) {
+    if (["artists", "exclude_artists", "tracks", "albums", "shows", "genres"].includes(c.field)) {
       (s as any)[c.field] = (s as any)[c.field].filter((v: string) => v !== c.value);
     } else if (c.field === "period") { s.date_from = s.date_to = s.period_label = null; }
+    else if (c.field === "released") { s.released_from = s.released_to = null; }
     else if (c.field === "weekdays") s.weekdays = [];
     else if (c.field === "hours") s.hours = [];
     else if (c.field === "countries") s.countries = [];

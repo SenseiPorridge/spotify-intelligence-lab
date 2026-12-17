@@ -21,7 +21,9 @@ from pathlib import Path
 from .db import Database
 
 FORMAT = 1
-TABLES = ["plays", "import_batches", "rejected_rows", "settings", "saved_questions"]
+TABLES = ["plays", "import_batches", "rejected_rows", "settings", "saved_questions",
+          "mb_artists", "artist_genres", "mb_albums"]
+CACHE_TABLES = {"mb_artists", "artist_genres", "mb_albums"}   # MusicBrainz cache; older backups don't have it
 NAME_RE = re.compile(r"^sil-backup-[0-9]{8}-[0-9]{6}(?:-[a-z-]+)?\.zip$")
 KEEP_AUTOMATIC = 5
 
@@ -109,7 +111,8 @@ def restore_backup(db: Database, zip_path: Path) -> dict:
                 db.execute("BEGIN TRANSACTION")
                 try:
                     for t in TABLES:
-                        db.execute(f"DELETE FROM {t}")
+                        if t in tables or t not in CACHE_TABLES:   # an older backup keeps today's genre cache
+                            db.execute(f"DELETE FROM {t}")
                     for t in tables:
                         db.execute(f"INSERT INTO {t} BY NAME SELECT * FROM read_parquet(?)",
                                    [Path(tmp, t + ".parquet").as_posix()])

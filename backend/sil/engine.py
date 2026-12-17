@@ -11,7 +11,7 @@ from __future__ import annotations
 import datetime as dt
 from dataclasses import dataclass, field
 
-from .db import Database
+from .db import GENRES_PER_ARTIST, Database
 from .spec import ADDITIVE_MEASURES, QuerySpec
 
 MIN_PLAY_MS = 30_000
@@ -51,8 +51,13 @@ SPLITS = {
     "year": ("CAST(year(ts_local) AS INTEGER)", "CAST(year(ts_local) AS INTEGER)"),
     "country": ("country", "country"),
     "platform": ("platform", "platform"),
+    # Optional MusicBrainz data (musicdata.py): these read the plays_g / plays_x views.
+    "genre": ("genre", "genre"),
+    "decade": ("CAST(release_year // 10 * 10 AS INTEGER)", "CAST(release_year // 10 * 10 AS INTEGER)"),
+    "release_year": ("release_year", "release_year"),
 }
 ENTITY_SPLITS = {"artist", "track", "album", "show"}
+RANKED_SPLITS = ENTITY_SPLITS | {"genre"}   # ordered by value and cut to a top N; the rest are ordered by key
 WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 
@@ -100,8 +105,20 @@ class Result:
 
 # --------------------------------------------------------------------------- filters
 
+def _source(spec: QuerySpec) -> str:
+    """The table a question reads: plays, or a view that adds release years / genres when it needs them."""
+    if spec.split_by == "genre":
+        return "plays_g"            # one row per play and genre
+    if spec.uses_release():
+        return "plays_x"            # plays + release_year (NULL when unknown)
+    return "plays"
+
+
 def _where(spec: QuerySpec, params: list, *, include_entities: bool = True) -> str:
-    """WHERE clause for the spec. include_entities=False gives the denominator for percentages."""
+    """WHERE clause for the spec. include_entities=False gives the denominator for percentages.
+
+    Genre and release-year filters count as entity filters: a percentage is a share of all listening.
+    """
     w: list[str] = []
     media = spec.media
     if spec.shows and media == "music":
@@ -141,6 +158,19 @@ def _where(spec: QuerySpec, params: list, *, include_entities: bool = True) -> s
     if spec.exclude_artists:
         w.append("NOT list_contains(?, lower(coalesce(artist, '')))")
         params.append([v.lower() for v in spec.exclude_artists])
+    if include_entities and spec.genres:
+        if spec.split_by == "genre":   # plays_g: keep only the named genres' rows
+            w.append("list_contains(?, genre)")
+        else:
+            w.append("lower(artist) IN (SELECT artist_key FROM artist_genres "
+                     f"WHERE rank <= {GENRES_PER_ARTIST} AND list_contains(?, genre))")
+        params.append([g.lower() for g in spec.genres])
+    if include_entities and spec.released_from is not None:
+        w.append("release_year >= ?")
+        params.append(spec.released_from)
+    if include_entities and spec.released_to is not None:
+        w.append("release_year <= ?")
+        params.append(spec.released_to)
     return ("WHERE " + " AND ".join(w)) if w else ""
 
 
@@ -164,6 +194,8 @@ def _validate(spec: QuerySpec) -> None:
         raise QueryError("Pick two different breakdowns.")
     if spec.date_from and spec.date_to and spec.date_from >= spec.date_to:
         raise QueryError("The start date must be before the end date.")
+    if spec.released_from is not None and spec.released_to is not None and spec.released_from > spec.released_to:
+        raise QueryError("The earliest release year must not be after the latest.")
 
 
 # --------------------------------------------------------------------------- run
@@ -182,20 +214,50 @@ def run(db: Database, spec: QuerySpec) -> Result:
     split = spec.split_by
     if split is None and spec.time_grain and len(spec.artists) > 1 and not spec.combine:
         split = "artist"
+    if split is None and len(spec.genres) > 1 and not spec.combine and not spec.artists:
+        split = "genre"            # "rock vs pop": one bar / line per genre
     if split is None and spec.time_grain and spec.top_n and not spec.combine:
         split = "artist"
     spec = spec.model_copy(update={"split_by": split})
+    music_notes = _music_data_notes(db, spec)
 
     if spec.time_grain is None and split is None:
-        return _single(db, spec, m_expr, m_label)
-    if spec.time_grain is None:
-        return _ranking(db, spec, m_expr, m_label)
-    return _series(db, spec, m_expr, m_label)
+        res = _single(db, spec, m_expr, m_label)
+    elif spec.time_grain is None:
+        res = _ranking(db, spec, m_expr, m_label)
+    else:
+        res = _series(db, spec, m_expr, m_label)
+    res.notes += music_notes
+    return res
+
+
+def _music_data_notes(db: Database, spec: QuerySpec) -> list[str]:
+    """Genre / release-year questions: refuse if nothing was looked up, else say how much is covered."""
+    if not (spec.uses_genres() or spec.uses_release()):
+        return []
+    from . import musicdata
+    if not db.scalar("SELECT count(*) FROM mb_artists") and not db.scalar("SELECT count(*) FROM mb_albums"):
+        raise QueryError("Genres and release years aren't looked up yet. They come from MusicBrainz, a free music "
+                         "database: go to Data Library → Genres and release years and press Look up.")
+    params: list = []
+    where = _where(spec, params, include_entities=False).removeprefix("WHERE ") or "true"
+    cov = musicdata.coverage(db, where, params)
+    notes = []
+    if spec.uses_genres():
+        notes.append(f"Genres (MusicBrainz) are known for {cov['artists_with_genres']:,} of {cov['artists']:,} artists here, "
+                     f"{cov['genre_pct']:.0f}% of the listening time. A play counts for each of its artist's top "
+                     f"{GENRES_PER_ARTIST} genres, so genre shares add up to more than 100%.")
+    if spec.uses_release():
+        notes.append(f"Release years (MusicBrainz, first release of the album) are known for {cov['year_pct']:.0f}% of the "
+                     "listening time here; the rest is left out.")
+    return notes
+
+
 
 
 def _single(db, spec, m_expr, m_label) -> Result:
     params: list = []
-    sql = f"SELECT {m_expr} AS value FROM plays {_where(spec, params)}"
+    sql = f"SELECT {m_expr} AS value FROM {_source(spec)} {_where(spec, params)}"
     value = db.scalar(sql, params) or 0
     if spec.percent:
         dparams: list = []
@@ -210,12 +272,12 @@ def _ranking(db, spec, m_expr, m_label) -> Result:
     where = _where(spec, params)
     not_null = f"{key} IS NOT NULL"
     where = f"{where} AND {not_null}" if where else f"WHERE {not_null}"
-    limit = spec.top_n if spec.top_n else (None if spec.split_by not in ENTITY_SPLITS else 10)
-    order = "value DESC, k" if spec.split_by in ENTITY_SPLITS else "k"
+    limit = spec.top_n if spec.top_n else (None if spec.split_by not in RANKED_SPLITS else 10)
+    order = "value DESC, k" if spec.split_by in RANKED_SPLITS else "k"
     sql = (f"SELECT {key} AS k, any_value({label}) AS label, {m_expr} AS value, "
            f"any_value(artist) AS ent_artist, any_value(track) AS ent_track, any_value(album) AS ent_album, "
            f"count(*) FILTER (WHERE ms_played >= {MIN_PLAY_MS}) AS plays, sum(ms_played) / 3600000.0 AS hours "
-           f"FROM plays {where} GROUP BY 1 ORDER BY {order}")
+           f"FROM {_source(spec)} {where} GROUP BY 1 ORDER BY {order}")
     if limit:
         sql += " LIMIT ?"
         params.append(limit)
@@ -241,11 +303,11 @@ def _ranking(db, spec, m_expr, m_label) -> Result:
         v = r["value"] or 0
         if spec.percent:
             v = 100.0 * v / total if total else 0.0
-        lab = WEEKDAY_NAMES[r["label"] - 1] if spec.split_by == "weekday" else r["label"]
+        lab = _split_label(spec.split_by, r["label"])
         out.append([i, lab, v])
     view = "bar"
     cols = ["rank", spec.split_by, m_label]
-    if spec.split_by not in ENTITY_SPLITS:
+    if spec.split_by not in RANKED_SPLITS:
         cols = [spec.split_by, m_label]
         out = [[r[1], r[2]] for r in out]
     notes = []
@@ -280,20 +342,21 @@ def _series(db, spec, m_expr, m_label) -> Result:
         not_null = f"{key} IS NOT NULL"
         where = f"{where} AND {not_null}" if where else f"WHERE {not_null}"
         cte = ""
-        if split in ENTITY_SPLITS and not _named_values(spec, split) and spec.top_n is None:
+        if split in RANKED_SPLITS and not _named_values(spec, split) and spec.top_n is None:
             spec = spec.model_copy(update={"top_n": 5})
-        if split in ENTITY_SPLITS and spec.top_n and not _named_values(spec, split):
+        if split in RANKED_SPLITS and spec.top_n and not _named_values(spec, split):
             # Pick the top N over the whole period first, then chart them.
             tparams = list(params)
-            cte = (f"WITH top AS (SELECT {key} AS k FROM plays {where} GROUP BY 1 "
+            cte = (f"WITH top AS (SELECT {key} AS k FROM {_source(spec)} {where} GROUP BY 1 "
                    f"ORDER BY {m_expr} DESC, 1 LIMIT ?) ")
             tparams.append(spec.top_n)
             params = tparams + list(params)
             where = f"{where} AND {key} IN (SELECT k FROM top)"
         sql = (f"{cte}SELECT {grain_expr} AS x, {key} AS s, any_value({label}) AS label, {m_expr} AS value "
-               f"FROM plays {where} GROUP BY 1, 2")
+               f"FROM {_source(spec)} {where} GROUP BY 1, 2")
     else:
-        sql = f"SELECT {grain_expr} AS x, NULL AS s, NULL AS label, {m_expr} AS value FROM plays {where} GROUP BY 1"
+        sql = (f"SELECT {grain_expr} AS x, NULL AS s, NULL AS label, {m_expr} AS value "
+               f"FROM {_source(spec)} {where} GROUP BY 1")
     raw = db.query(sql, params)
 
     # Denominator per bucket for percentages: same filters, no entity filters, no split.
@@ -320,6 +383,8 @@ def _series(db, spec, m_expr, m_label) -> Result:
         order += [k for k in sorted(totals, key=lambda k: -totals[k]) if k not in order]
     elif split in CYCLIC:
         order = [k for k in CYCLIC[split] if k in totals] or CYCLIC[split]
+    elif split in ("decade", "release_year"):
+        order = sorted(totals)
     else:
         order = sorted(totals, key=lambda k: (-totals[k], str(k)))
     if not split:
@@ -329,9 +394,7 @@ def _series(db, spec, m_expr, m_label) -> Result:
     def name(k):
         if k is None:
             return m_label
-        if split == "weekday":
-            return WEEKDAY_NAMES[k - 1]
-        return str(labels.get(k, k))
+        return str(_split_label(split, labels.get(k, k)))
 
     series_names = [name(k) for k in order]
     rows = []
@@ -357,7 +420,7 @@ def _series(db, spec, m_expr, m_label) -> Result:
     notes = []
     if missing:
         notes.append("No plays found for: " + ", ".join(missing) + " (in this period and filters).")
-    if spec.top_n and split in ENTITY_SPLITS and not named:
+    if spec.top_n and split in RANKED_SPLITS and not named:
         notes.append(f"Showing your top {spec.top_n} {split}s over the whole period by {MEASURES[spec.measure][1].lower()}.")
     if spec.time_grain not in CYCLIC and xs:
         lo, hi = data_bounds(db)
@@ -369,4 +432,13 @@ def _series(db, spec, m_expr, m_label) -> Result:
 
 
 def _named_values(spec: QuerySpec, split: str | None) -> list[str]:
-    return {"artist": spec.artists, "track": spec.tracks, "album": spec.albums, "show": spec.shows}.get(split or "", [])
+    return {"artist": spec.artists, "track": spec.tracks, "album": spec.albums, "show": spec.shows,
+            "genre": spec.genres}.get(split or "", [])
+
+
+def _split_label(split: str | None, v):
+    if split == "weekday":
+        return WEEKDAY_NAMES[v - 1]
+    if split == "decade" and v is not None:
+        return f"{v}s"
+    return v

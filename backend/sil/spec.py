@@ -26,7 +26,10 @@ Measure = Literal[
 ADDITIVE_MEASURES = {"hours", "minutes", "plays", "streams"}
 
 TimeGrain = Literal["year", "quarter", "month", "week", "day", "hour", "weekday"]
-Split = Literal["artist", "track", "album", "show", "weekday", "hour", "year", "country", "platform"]
+Split = Literal["artist", "track", "album", "show", "weekday", "hour", "year", "country", "platform",
+                "genre",          # artist's top genres from MusicBrainz (optional lookup)
+                "decade",         # release decade of the album (MusicBrainz)
+                "release_year"]   # release year of the album (MusicBrainz)
 Media = Literal["music", "podcast", "audiobook", "all"]
 
 
@@ -41,6 +44,10 @@ class QuerySpec(BaseModel):
     tracks: list[str] = []
     albums: list[str] = []
     shows: list[str] = []
+    genres: list[str] = []                # plays by artists with any of these among their top genres
+
+    released_from: Optional[int] = None   # album first released in or after this year (inclusive)
+    released_to: Optional[int] = None     # ... in or before this year (inclusive)
 
     date_from: Optional[dt.date] = None   # inclusive, local date
     date_to: Optional[dt.date] = None     # exclusive, local date
@@ -57,4 +64,11 @@ class QuerySpec(BaseModel):
     cumulative: bool = False
 
     def is_ranking(self) -> bool:
-        return self.time_grain is None and self.split_by in {"artist", "track", "album", "show"}
+        return self.time_grain is None and self.split_by in {"artist", "track", "album", "show", "genre"}
+
+    def uses_genres(self) -> bool:
+        return bool(self.genres) or self.split_by == "genre"
+
+    def uses_release(self) -> bool:
+        return self.released_from is not None or self.released_to is not None or \
+            self.split_by in ("decade", "release_year")
