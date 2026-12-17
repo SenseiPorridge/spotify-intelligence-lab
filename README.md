@@ -120,6 +120,24 @@ that isn't in your history, you get the normal rule-based answer.
 Answers read this way show a "Read with on-device AI" note above the chart. To compare models, see
 `tools/ai_eval/` (50 test questions, a runner for Ollama and a scorer).
 
+### Optional: voice questions (free, on your own PC)
+
+Off by default. Press the microphone next to the Ask box to set it up, or see Data Library. Speech is
+only turned into the text of a question, on your PC, and then asked like a typed question, so every
+number still comes from the exact stats engine. The app never uses cloud speech services.
+
+- **In this browser:** recent Chrome or Edge can recognise speech on the device. The first time, the app
+  offers to download the browser's speech pack (free, one time). If the browser can only do it in the
+  cloud, this option is not offered.
+- **Whisper on this PC:** works in any browser and is best with artist names (it is told your most-played
+  artists). Start the app with `$env:SIL_VOICE_MODEL = "small.en"; powershell -ExecutionPolicy Bypass -File .\start.ps1`.
+  start.ps1 then installs `faster-whisper`, and the first question downloads the model once (about 480 MB).
+  Optional: `SIL_VOICE_DEVICE=cuda` for an NVIDIA graphics card, `SIL_VOICE_LANGUAGE` for another language
+  (with a model without `.en`, such as `small`).
+
+Spoken years are turned into digits ("twenty twenty three" becomes 2023) unless the words are part of a
+name in your history. The app shows what it heard above the answer.
+
 ## Tests
 
 ```

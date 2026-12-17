@@ -3,6 +3,7 @@ import { api, fmt, type Answer, type Chip, type Grain, type Measure, type Result
 import { Chart, xLabel } from "./Chart";
 import { go, href } from "./nav";
 import { SaveButton } from "./Saved";
+import { VoiceButton } from "./Voice";
 
 const MEASURES: [Measure, string][] = [
   ["hours", "Hours"], ["minutes", "Minutes"], ["plays", "Plays (30s+)"], ["streams", "Streams (any length)"],
@@ -35,11 +36,13 @@ export function AskPage({ seed, onSeedUsed }: { seed: string | null; onSeedUsed:
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [heard, setHeard] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const current = turns.length ? turns[turns.length - 1].answer : null;
 
-  const ask = async (q: string, fresh = false) => {
+  const ask = async (q: string, fresh = false, spoken = false) => {
     if (!q.trim()) return;
+    setHeard(spoken ? q : null);
     setBusy(true); setErr(null);
     try {
       const prev = fresh ? null : current?.spec ?? null;
@@ -66,6 +69,7 @@ export function AskPage({ seed, onSeedUsed }: { seed: string | null; onSeedUsed:
       <form className="askbar" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
         <input ref={input} value={text} onChange={(e) => setText(e.target.value)} aria-label="Ask any question about your listening"
           placeholder={current ? "Ask a follow-up (“only weekends”, “as a percentage”, “add …”) or a new question" : "Ask any question about your listening"} />
+        <VoiceButton disabled={busy} onPartial={setText} onText={(t) => { setText(t); ask(t, false, true); }} />
         <button disabled={busy || !text.trim()}>{busy ? <span className="spinner" aria-label="Working" /> : "Ask"}</button>
         {current && <button type="button" className="ghost" onClick={() => { setTurns([]); setText(""); }}>New question</button>}
       </form>
@@ -83,6 +87,7 @@ export function AskPage({ seed, onSeedUsed }: { seed: string | null; onSeedUsed:
           {turns.map((t, i) => <li key={i} className={i === turns.length - 1 ? "on" : ""}>{t.question}</li>)}
         </ol>
       )}
+      {heard && current && !busy && <p className="note heard">Heard: “{heard}”. If a word is wrong, type the question instead.</p>}
       {current && <div style={{ opacity: busy ? .55 : 1, transition: "opacity .15s" }}><AnswerView answer={current} question={turns[turns.length - 1].question} onEdit={edit} onSuggest={(s) => ask(s, true)} /></div>}
     </div>
   );

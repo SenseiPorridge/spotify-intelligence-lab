@@ -29,6 +29,10 @@ if (-not (Test-Path .venv)) {
   & $exe @rest -m venv .venv
 }
 & .\.venv\Scripts\python -m pip install -q -r backend\requirements.txt
+if ($env:SIL_VOICE_MODEL) {
+  # Optional voice questions (Whisper on this PC): only installed when turned on.
+  & .\.venv\Scripts\python -m pip install -q -r backend\requirements-voice.txt
+}
 if (-not (Test-Path frontend\dist)) {
   if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
     Write-Host "Node.js was not found. Install the LTS version from https://nodejs.org, reopen PowerShell, and run this again." -ForegroundColor Red
