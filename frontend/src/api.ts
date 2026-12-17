@@ -13,6 +13,9 @@ export interface Spec {
   tracks: string[];
   albums: string[];
   shows: string[];
+  genres?: string[];
+  released_from?: number | null;
+  released_to?: number | null;
   date_from: string | null;
   date_to: string | null;
   period_label: string | null;
@@ -125,6 +128,16 @@ export const api = {
     return fetch("/api/import", { method: "POST", body: fd }).then((r) => j<any>(r));
   },
   setTimezone: (timezone: string) => post("/api/settings/timezone", { timezone }).then((r) => j<any>(r)),
+  musicData: () => fetch("/api/musicdata").then((r) => j<any>(r)),
+  musicStart: (limit: number | null = null) => post("/api/musicdata/start", { limit }).then((r) => j<any>(r)),
+  musicStop: () => post("/api/musicdata/stop", {}).then((r) => j<any>(r)),
+  musicClear: () => fetch("/api/musicdata", { method: "DELETE" }).then((r) => j<any>(r)),
+  genres: (from: string | null, to: string | null) => {
+    const q = new URLSearchParams();
+    if (from) q.set("date_from", from);
+    if (to) q.set("date_to", to);
+    return fetch(`/api/genres?${q}`).then((r) => j<any>(r));
+  },
 };
 
 export const fmt = (v: unknown, digits = 1): string => {

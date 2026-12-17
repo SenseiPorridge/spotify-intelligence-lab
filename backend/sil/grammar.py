@@ -46,6 +46,7 @@ ENTITY_NOUNS = {
     "track": r"songs?|tracks?|tunes?",
     "album": r"albums?|records?|lps?|eps?",
     "show": r"podcasts?|shows?",
+    "genre": r"genres?|styles?",
 }
 ANY_NOUN = "|".join(ENTITY_NOUNS.values())
 
@@ -91,6 +92,13 @@ def norm(s: str) -> str:
     return " ".join(norm_tokens(s))
 
 
+def genre_key(s: str) -> str:
+    """'Hip-Hop', 'hip hop' -> 'hip hop'; 'R&B' -> 'r and b'."""
+    s = s.lower().replace("&", " and ").replace("-", " ").replace("’", "'")
+    s = re.sub(r"[^\w\s']", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
 @dataclass
 class EntityIndex:
     artists: dict[str, str] = field(default_factory=dict)        # normalised -> canonical
@@ -98,6 +106,7 @@ class EntityIndex:
     tracks: dict[str, dict[str, str]] = field(default_factory=dict)   # norm track -> {artist: canonical track}
     albums: dict[str, dict[str, str]] = field(default_factory=dict)
     shows: dict[str, str] = field(default_factory=dict)
+    genres: dict[str, str] = field(default_factory=dict)          # genre_key -> MusicBrainz genre name
     max_words: int = 1
     version: int = -1
 
@@ -119,6 +128,11 @@ class EntityIndex:
             idx.albums.setdefault(norm(r["album"]), {})[r["artist"] or ""] = r["album"]
         for r in db.query("SELECT DISTINCT show_name FROM plays WHERE show_name IS NOT NULL"):
             idx.shows[norm(r["show_name"])] = r["show_name"]
+        from .db import GENRES_PER_ARTIST
+        for r in db.query(f"SELECT DISTINCT genre FROM artist_genres WHERE rank <= {GENRES_PER_ARTIST}"):
+            k = genre_key(r["genre"])
+            if k and k not in STOPWORDS and k not in KEYWORDS:
+                idx.genres[k] = r["genre"]
         idx.max_words = max([len(k.split()) for d in (idx.artists, idx.tracks, idx.albums, idx.shows) for k in d] + [1])
         idx.max_words = min(idx.max_words, 12)
         return idx
@@ -463,6 +477,75 @@ remove without
 """.split())
 
 
+# --------------------------------------------------------------------------- genres and release years
+
+def _extract_genres(t: _Text, idx: EntityIndex) -> list[str]:
+    """Genre names anywhere in the free text, longest first ("indie rock" before "rock")."""
+    if not idx.genres:
+        return []
+    found: list[str] = []
+    toks = t.tokens()
+    longest = min(max(len(k.split()) for k in idx.genres) + 1, 6)
+    for n in range(min(longest, len(toks)), 0, -1):
+        for i in range(len(toks) - n + 1):
+            span = toks[i:i + n]
+            a, b = span[0][1], span[-1][2]
+            if not t.free(a, b):
+                continue
+            k = genre_key(t.s[a:b].strip(".!:"))
+            if k in idx.genres:
+                if idx.genres[k] not in found:
+                    found.append(idx.genres[k])
+                t.claim(a, b)
+    return found
+
+
+DECADE_BODY = r"'?((?:19|20)?\d0)'?s\b"
+DECADE = r"(?<![\w'])" + DECADE_BODY
+
+
+def _decade(s: str) -> int:
+    d = int(s)
+    return d if d >= 100 else (1900 + d if d >= 30 else 2000 + d)
+
+
+def _extract_release(t: _Text) -> tuple[int | None, int | None, str | None] | None:
+    """Release-year filters ("released in the 90s", "80s songs", "released before 2000") and the
+    release decade/year breakdown. Returns (released_from, released_to, split) or None."""
+    split = None
+    if t.first(r"\b(?:(?:by|per|for each|each|across|split by|broken down by)\s+)?(?:the\s+)?release\s+decades?\b"
+               r"|\b(?:by|per|for each|each|across|which|what)\s+decades?\b|\bdecades?\b"):
+        split = "decade"
+    elif t.first(r"\b(?:(?:by|per|for each|each|across|split by|broken down by)\s+)?(?:the\s+)?release\s+years?\b"
+                 r"|\bwhen (?:it|they|the (?:songs|music|albums)) (?:was|were) released\b"):
+        split = "release_year"
+    rel = r"(?:released|recorded|that came out|which came out|came out)"
+    m = t.first(rf"\b{rel}\s+(?:between|from)\s+({YEAR})\s+(?:and|to|until|-|–)\s+({YEAR})\b")
+    if m:
+        a, b = sorted([int(m.group(1)), int(m.group(2))])
+        return a, b, split
+    m = t.first(rf"\b{rel}\s+(before|until|up to|after|since|from)\s+({YEAR})\b")
+    if m:
+        y = int(m.group(2))
+        return {"before": (None, y - 1), "until": (None, y), "up to": (None, y),
+                "after": (y + 1, None), "since": (y, None), "from": (y, None)}[m.group(1)] + (split,)
+    m = t.first(rf"\b{rel}\s+(?:in|during)?\s*(?:the\s+)?{DECADE_BODY}")
+    if not m:
+        m = t.first(rf"\b(?:from|of|in)\s+the\s+{DECADE}") or t.first(DECADE)
+    if m:
+        d = _decade(m.group(1))
+        return d, d + 9, split
+    m = t.first(rf"\b{rel}\s+(?:in|during)?\s*({YEAR})\b")
+    if m:
+        y = int(m.group(1))
+        return y, y, split
+    m = t.first(rf"\b(?:new|this year's) (?:releases|music|songs) from ({YEAR})\b")
+    if m:
+        y = int(m.group(1))
+        return y, y, split
+    return (None, None, split) if split else None
+
+
 # --------------------------------------------------------------------------- main parse
 
 FOLLOWUP_START = re.compile(
@@ -497,6 +580,8 @@ def parse(text: str, idx: EntityIndex, bounds: tuple[dt.date | None, dt.date | N
 
     # ---- names
     ents = _extract_entities(t, idx)
+    genres = _extract_genres(t, idx)
+    release = _extract_release(t)
 
     # ---- heatmap
     heat = t.first(r"\bwhen do i (?:usually |normally |mostly )?listen\b|\bheat ?map\b|\blistening clock\b|\bhour (?:and|by|x) (?:week)?day\b|\b(?:week)?day (?:and|by|x) hour\b")
@@ -558,7 +643,9 @@ def parse(text: str, idx: EntityIndex, bounds: tuple[dt.date | None, dt.date | N
     if distinct:
         noun = distinct.group(1) or distinct.group(2)
         kind = next(k for k, pat in ENTITY_NOUNS.items() if re.fullmatch(pat, noun))
-        measure = {"artist": "artists", "track": "tracks", "album": "albums", "show": "artists"}[kind]
+        measure = {"artist": "artists", "track": "tracks", "album": "albums", "show": "artists"}.get(kind)
+        if kind == "genre":   # "how many genres": rank them instead
+            rank_kind, top_n = rank_kind or "genre", top_n or 100
     if t.first(r"\bskip(?:ping)?\s*(?:rate|percentage|%)\b|\bhow often do i skip\b|\bskipp?(?:ed|ing|s)\b"):
         measure = "skip_rate"
     if measure is None and rank_by_plays:
@@ -575,9 +662,10 @@ def parse(text: str, idx: EntityIndex, bounds: tuple[dt.date | None, dt.date | N
 
     trend = bool(t.first(r"\bover time\b|\btrend(?:s)?\b|\bover the years\b|\bthrough the years\b|\bhistory of\b|\bgraph\b|\bchart\b"))
     split = None
-    m = t.first(rf"\b(?:by|per|for each|each|split by|broken down by|across)\s+(artist|band|song|track|album|podcast|show|country|platform|device|weekday|hour|year)s?\b")
+    m = t.first(rf"\b(?:by|per|for each|each|split by|broken down by|across)\s+(artist|band|song|track|album|podcast|show|country|platform|device|weekday|hour|year|genre|style)s?\b")
     if m:
-        split = {"band": "artist", "song": "track", "podcast": "show", "device": "platform"}.get(m.group(1), m.group(1))
+        split = {"band": "artist", "song": "track", "podcast": "show", "device": "platform",
+                 "style": "genre"}.get(m.group(1), m.group(1))
 
     # ---- day / time filters
     weekdays: list[int] | None = None
@@ -646,8 +734,11 @@ def parse(text: str, idx: EntityIndex, bounds: tuple[dt.date | None, dt.date | N
                 suggestions += [s for s in idx.suggest(w) if s not in suggestions]
     unknown = t.unknown_names + unknown
 
-    core = any(ents.values()) or rank_kind or measure or grain or heat or split
-    fresh = any(ents.values()) or rank_kind or heat or split or distinct or (measure and grain)
+    if release and release[2] and not split:
+        split = release[2]
+    core = any(ents.values()) or rank_kind or measure or grain or heat or split or genres or release
+    fresh = any(ents.values()) or rank_kind or heat or split or distinct or (measure and grain) or genres or \
+        (release and release[0] is None and release[1] is None)
     is_followup = previous is not None and (
         bool(FOLLOWUP_START.match(t.s)) or bool(re.search(r"\binstead\b", t.s)) or not fresh)
 
@@ -674,6 +765,12 @@ def parse(text: str, idx: EntityIndex, bounds: tuple[dt.date | None, dt.date | N
     spec.tracks = merge_list(spec.tracks, ents["track"])
     spec.albums = merge_list(spec.albums, ents["album"])
     spec.shows = merge_list(spec.shows, ents["show"])
+    spec.genres = merge_list(spec.genres, genres)
+    if release and (release[0] is not None or release[1] is not None):
+        if is_followup and removing:
+            spec.released_from = spec.released_to = None
+        else:
+            spec.released_from, spec.released_to = release[0], release[1]
     if is_followup and ents["artist"] and not removing and (replacing or not adding):
         spec.top_n = None if spec.split_by in (None, "artist") and spec.time_grain else spec.top_n
 
@@ -722,7 +819,7 @@ def parse(text: str, idx: EntityIndex, bounds: tuple[dt.date | None, dt.date | N
         spec.combine = combine
 
     if not is_followup:
-        n_ent = len(spec.artists) + len(spec.tracks) + len(spec.albums) + len(spec.shows)
+        n_ent = len(spec.artists) + len(spec.tracks) + len(spec.albums) + len(spec.shows) + len(spec.genres)
         if trend and spec.time_grain is None:
             spec.time_grain = _auto_grain(spec, bounds)
         if n_ent and not spec.time_grain and not spec.split_by and not measure and period is None and not percent:
@@ -787,6 +884,16 @@ def _hours_label(hs: list[int]) -> str:
         ", ".join(f"{h:02d}h" for h in hs)
 
 
+def released_label(a: int | None, b: int | None) -> str:
+    if a is not None and b is not None:
+        if a == b:
+            return f"released in {a}"
+        if a % 10 == 0 and b == a + 9:
+            return f"released in the {a}s"
+        return f"released {a}–{b}"
+    return f"released in {a} or later" if a is not None else f"released in {b} or earlier"
+
+
 def describe(spec: QuerySpec) -> tuple[list[dict], str]:
     """Chips (field, label) for the UI and a one-line summary of the question."""
     chips: list[dict] = [{"field": "measure", "label": MEASURE_WORDS[spec.measure]}]
@@ -801,7 +908,7 @@ def describe(spec: QuerySpec) -> tuple[list[dict], str]:
             chips.append({"field": "top_n", "label": f"top {spec.split_by}" if spec.top_n == 1
                           else f"top {spec.top_n} {spec.split_by}s"})
         else:
-            chips.append({"field": "split_by", "label": f"per {spec.split_by}"})
+            chips.append({"field": "split_by", "label": f"per {spec.split_by.replace('_', ' ')}"})
     elif spec.time_grain == "hour" and spec.split_by == "weekday":
         chips[-1] = {"field": "time_grain", "label": "hour × day of week"}
     for a in spec.artists:
@@ -816,6 +923,10 @@ def describe(spec: QuerySpec) -> tuple[list[dict], str]:
         chips.append({"field": "albums", "value": x, "label": f"album: {x}"})
     for x in spec.shows:
         chips.append({"field": "shows", "value": x, "label": f"podcast: {x}"})
+    for x in spec.genres:
+        chips.append({"field": "genres", "value": x, "label": f"genre: {x}"})
+    if spec.released_from is not None or spec.released_to is not None:
+        chips.append({"field": "released", "label": released_label(spec.released_from, spec.released_to)})
     if spec.date_from or spec.date_to:
         lab = spec.period_label or " – ".join(
             [f"{spec.date_from:%d %b %Y}" if spec.date_from else "start",

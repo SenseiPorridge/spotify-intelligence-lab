@@ -87,7 +87,35 @@ export function RecapPage({ year: want }: { year: number | null }) {
             <span>first played {fmtDate(String(r.first_ts).slice(0, 10))} · {fmt(r.hours)} h</span></li>)}</ol>
           <p className="note">{d.definitions.new}</p></div>
       )}
+      <GenreCard year={d.year} />
       <p className="note">{d.definitions.top} {d.definitions.comparison}</p>
+    </div>
+  );
+}
+
+function GenreCard({ year }: { year: number }) {
+  const [g, setG] = useState<any>(null);
+  useEffect(() => { api.genres(`${year}-01-01`, `${year + 1}-01-01`).then(setG).catch(() => setG(null)); }, [year]);
+  if (!g) return null;
+  if (!g.coverage.looked_up_any) return (
+    <div className="card"><h2>Genres and release years</h2>
+      <p className="note">Not looked up yet. Turn it on in <a href="#/library">Data Library</a> (free, from MusicBrainz).</p></div>
+  );
+  const maxG = Math.max(...g.genres.map((x: any) => x.hours), 1);
+  const maxD = Math.max(...g.decades.map((x: any) => x.pct), 1);
+  return (
+    <div className="grid2">
+      <div className="card"><h2>Top genres</h2>
+        <table><tbody>{g.genres.map((x: any) => <tr key={x.genre}><td>{x.genre}</td>
+          <td style={{ width: "45%" }}><div style={{ height: 8, borderRadius: 4, background: SERIES[0], width: `${100 * x.hours / maxG}%` }} /></td>
+          <td className="n">{fmt(x.pct, 0)}%</td></tr>)}</tbody></table>
+        <p className="note">{g.definitions.genres} Known for {fmt(g.coverage.genre_pct, 0)}% of this year's listening.</p></div>
+      <div className="card"><h2>When your music is from</h2>
+        {g.median_release_year && <p className="lede">Half your plays were of music released in {g.median_release_year} or earlier.</p>}
+        <table><tbody>{g.decades.map((x: any) => <tr key={x.decade}><td>{x.decade}s</td>
+          <td style={{ width: "55%" }}><div style={{ height: 8, borderRadius: 4, background: SERIES[1], width: `${100 * x.pct / maxD}%` }} /></td>
+          <td className="n">{fmt(x.pct, 0)}%</td></tr>)}</tbody></table>
+        <p className="note">{g.definitions.decades} Known for {fmt(g.coverage.year_pct, 0)}% of this year's listening.</p></div>
     </div>
   );
 }

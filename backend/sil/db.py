@@ -66,6 +66,53 @@ CREATE TABLE IF NOT EXISTS saved_questions (
     pinned     BOOLEAN NOT NULL DEFAULT false,
     created_at TIMESTAMPTZ DEFAULT now()
 );
+
+-- Optional music data looked up from MusicBrainz (see musicdata.py). A cache keyed by the names in
+-- the export, so it survives re-imports and clearing the library. Nothing is fetched unless asked.
+CREATE TABLE IF NOT EXISTS mb_artists (
+    artist_key  VARCHAR PRIMARY KEY,     -- lower(artist) as in the export
+    artist      VARCHAR,
+    status      VARCHAR NOT NULL,        -- found | not_found | error
+    mbid        VARCHAR,
+    mb_name     VARCHAR,
+    how         VARCHAR,                 -- album: identified through one of their albums; search: by name
+    fetched_at  TIMESTAMPTZ DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS artist_genres (
+    artist_key  VARCHAR NOT NULL,
+    genre       VARCHAR NOT NULL,        -- MusicBrainz genre name, lower case
+    votes       INTEGER NOT NULL,
+    rank        INTEGER NOT NULL,        -- 1 = most votes (ties alphabetical)
+    PRIMARY KEY (artist_key, genre)
+);
+CREATE TABLE IF NOT EXISTS mb_albums (
+    album_key     VARCHAR PRIMARY KEY,   -- lower(album) || ' — ' || lower(artist)
+    album         VARCHAR,
+    artist        VARCHAR,
+    status        VARCHAR NOT NULL,      -- found | not_found | error
+    rg_mbid       VARCHAR,               -- MusicBrainz release group
+    mb_title      VARCHAR,
+    primary_type  VARCHAR,
+    first_release VARCHAR,               -- as MusicBrainz gives it: YYYY, YYYY-MM or YYYY-MM-DD
+    release_year  INTEGER,
+    artist_mbid   VARCHAR,
+    fetched_at    TIMESTAMPTZ DEFAULT now()
+);
+"""
+
+# Plays with the release year of their album (NULL when unknown), and plays joined to their artist's
+# top genres (one row per play and genre). Only the engine's genre/year questions read these.
+GENRES_PER_ARTIST = 3
+VIEWS = f"""
+CREATE OR REPLACE VIEW plays_x AS
+    SELECT p.*, a.release_year
+    FROM plays p
+    LEFT JOIN mb_albums a
+      ON a.album_key = lower(p.album) || ' — ' || lower(coalesce(p.artist, '')) AND a.status = 'found';
+CREATE OR REPLACE VIEW plays_g AS
+    SELECT x.*, g.genre
+    FROM plays_x x
+    JOIN artist_genres g ON g.artist_key = lower(x.artist) AND g.rank <= {GENRES_PER_ARTIST};
 """
 
 
@@ -86,6 +133,7 @@ class Database:
         self.con = duckdb.connect(self.path)
         self.lock = threading.RLock()
         self.con.execute(SCHEMA)
+        self.con.execute(VIEWS)
 
     # --- helpers -----------------------------------------------------------
     def query(self, sql: str, params: list | dict | None = None) -> list[dict]:

@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import ai_bridge, backup, charts, engine, grammar, importer, insights, pages
+from . import ai_bridge, backup, charts, engine, grammar, importer, insights, musicdata, pages
 from .db import Database
 from .spec import QuerySpec
 
@@ -25,7 +25,7 @@ MAX_UPLOAD = 2 * 1024 ** 3  # 2 GB per file
 class State:
     db: Database | None = None
     index: grammar.EntityIndex | None = None
-    index_version: int = -1
+    index_version: object = -1
 
 
 state = State()
@@ -39,7 +39,8 @@ def get_db() -> Database:
 
 def get_index() -> grammar.EntityIndex:
     db = get_db()
-    version = int(db.scalar("SELECT coalesce(max(id), 0) FROM import_batches") or 0) * 1_000_000 + db.play_count()
+    version = (int(db.scalar("SELECT coalesce(max(id), 0) FROM import_batches") or 0) * 1_000_000 + db.play_count(),
+               int(db.scalar("SELECT count(*) FROM artist_genres") or 0))   # genres arrive while lookups run
     if state.index is None or state.index_version != version:
         state.index = grammar.EntityIndex.build(db)
         state.index_version = version
@@ -312,6 +313,43 @@ def album(artist: str, album: str):
         return jsonable_encoder(charts.album_page(get_db(), artist, album))
     except pages.NotFound:
         raise HTTPException(404, f"“{album}” by {artist} isn't in your listening history.")
+
+# --- genres and release years (optional, MusicBrainz) ------------------------------
+
+class LookupBody(BaseModel):
+    limit: Optional[int] = None
+
+
+@app.get("/api/musicdata")
+def musicdata_status():
+    return jsonable_encoder(musicdata.status(get_db()))
+
+
+@app.post("/api/musicdata/start")
+def musicdata_start(body: LookupBody):
+    musicdata.start(get_db(), body.limit)
+    return jsonable_encoder(musicdata.status(get_db()))
+
+
+@app.post("/api/musicdata/stop")
+def musicdata_stop():
+    musicdata.stop()
+    return jsonable_encoder(musicdata.status(get_db()))
+
+
+@app.delete("/api/musicdata")
+def musicdata_clear():
+    if musicdata.is_running():
+        raise HTTPException(409, "Stop the lookup first.")
+    musicdata.clear_cache(get_db())
+    state.index = None
+    return jsonable_encoder(musicdata.status(get_db()))
+
+
+@app.get("/api/genres")
+def genres_summary(date_from: Optional[dt.date] = None, date_to: Optional[dt.date] = None, top: int = 10):
+    return jsonable_encoder(musicdata.summary(get_db(), date_from, date_to, min(max(top, 1), 100)))
+
 
 # --- saved questions ------------------------------------------------------------
 

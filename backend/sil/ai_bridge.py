@@ -22,7 +22,8 @@ from .spec import QuerySpec
 
 MEASURES = ["hours", "minutes", "plays", "streams", "skip_rate", "tracks", "artists", "albums"]
 GRAINS = ["year", "quarter", "month", "week", "day", "hour", "weekday"]
-SPLITS = ["artist", "track", "album", "show", "weekday", "hour", "year", "country", "platform"]
+SPLITS = ["artist", "track", "album", "show", "weekday", "hour", "year", "country", "platform",
+          "genre", "decade", "release_year"]
 DAY_NAMES = list(WEEKDAYS)
 PARTS = ["morning", "afternoon", "evening", "night", "late night", "lunchtime"]
 
