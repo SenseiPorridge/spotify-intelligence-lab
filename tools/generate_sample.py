@@ -1,13 +1,19 @@
-"""Generate a realistic, entirely fictional Spotify Extended Streaming History.
+"""Generate a realistic, synthetic Spotify Extended Streaming History.
 
 The output mimics the JSON files Spotify sends in "Download your data"
 (Extended streaming history), so the importer and the Ask box can be built
-and tested before the real export arrives. Every artist, album, track,
-podcast and listener in it is made up.
+and tested before the real export arrives.
+
+The songs, artists and albums come from Owen's "Musical Emporium" playlist
+(tools/data/playlist_musical_emporium.tsv, 735 tracks with real Spotify URIs)
+so he recognises the names when testing the Ask box. The *plays* are still
+invented: when, how often, skips, tastes changing over the years.
 
 Usage:
     python generate_sample.py --out ../sample-data            # ~150k plays
     python generate_sample.py --out big --target-plays 1000000  # stress test
+    python generate_sample.py --out x --playlist my_export.csv  # another playlist (Exportify CSV or our TSV)
+    python generate_sample.py --out x --synthetic               # fully made-up artists (fallback)
 
 The same --seed always produces the same files.
 """
@@ -15,13 +21,19 @@ The same --seed always produces the same files.
 from __future__ import annotations
 
 import argparse
+import csv
 import datetime as dt
 import json
 import math
 import random
+import re
+from zoneinfo import ZoneInfo
 from collections import defaultdict
 from pathlib import Path
 
+DEFAULT_PLAYLIST = Path(__file__).parent / "data" / "playlist_musical_emporium.tsv"
+
+LONDON = ZoneInfo("Europe/London")
 START = dt.date(2019, 3, 1)
 END = dt.date(2026, 11, 30)
 
@@ -126,6 +138,74 @@ def build_catalogue(rng: random.Random, n_artists: int) -> list[dict]:
     return artists
 
 
+def _mmss_to_ms(text: str) -> int:
+    parts = [int(x) for x in text.strip().split(":")]
+    secs = 0
+    for x in parts:
+        secs = secs * 60 + x
+    return secs * 1000
+
+
+def load_playlist(path: Path) -> list[dict]:
+    """Read tracks from our TSV (track_uri, track_name, artists, album, duration m:ss) or an
+    Exportify CSV (Track URI, Track Name, Artist Name(s), Album Name, Duration (ms))."""
+    text = path.read_text(encoding="utf-8-sig")
+    if not text.strip():
+        raise SystemExit(f"{path}: file is empty")
+    delim = "\t" if text.splitlines()[0].count("\t") >= 4 else ","
+    rows = list(csv.DictReader(text.splitlines(), delimiter=delim))
+    low = [{k.strip().lower(): (v or "").strip() for k, v in r.items() if k} for r in rows]
+
+    def pick(r: dict, *names: str) -> str:
+        for n in names:
+            if r.get(n):
+                return r[n]
+        return ""
+
+    tracks, seen = [], set()
+    for r in low:
+        uri = pick(r, "track_uri", "track uri")
+        name = pick(r, "track_name", "track name")
+        artists = pick(r, "artists", "artist name(s)", "artist name")
+        if not (uri and name and artists) or uri in seen:
+            continue
+        seen.add(uri)
+        dur = pick(r, "duration", "duration (ms)")
+        ms = int(dur) if dur.isdigit() else (_mmss_to_ms(dur) if ":" in dur else 210_000)
+        # Exportify separates artists with ";" (or ","); the first one is the primary artist.
+        primary = re.split(r"\s*;\s*", artists)[0]
+        tracks.append({"uri": uri if uri.startswith("spotify:") else f"spotify:track:{uri}",
+                       "name": name, "artist": primary,
+                       "album": pick(r, "album", "album name") or "Unknown album", "ms": max(30_000, ms)})
+    if len(tracks) < 20:
+        raise SystemExit(f"{path}: only {len(tracks)} usable tracks; need at least 20")
+    return tracks
+
+
+def build_catalogue_from_playlist(rng: random.Random, tracks: list[dict]) -> list[dict]:
+    by_artist: dict[str, dict[str, list[dict]]] = {}
+    for t in tracks:
+        by_artist.setdefault(t["artist"], {}).setdefault(t["album"], []).append(t)
+    artists = []
+    for name, albums in by_artist.items():
+        n_tracks = sum(len(v) for v in albums.values())
+        kind = rng.random()
+        # More songs in the playlist = a bigger artist for this listener.
+        boost = 1 + math.log(n_tracks)
+        if kind < 0.08 or n_tracks >= 8:
+            peak, spread, weight = rng.uniform(2019, 2027), 6.0, rng.uniform(4, 8)
+        elif kind < 0.35:
+            peak, spread, weight = rng.uniform(2019.2, 2026.9), rng.uniform(0.3, 1.2), rng.uniform(2, 6)
+        else:
+            peak, spread, weight = rng.uniform(2019, 2027), rng.uniform(0.5, 3), rng.uniform(0.1, 1.2)
+        artists.append({
+            "name": name, "genre": None, "peak": peak, "spread": spread, "weight": weight * boost,
+            "albums": [{"name": al, "tracks": [{"name": t["name"], "uri": t["uri"], "ms": t["ms"],
+                                                "appeal": rng.paretovariate(1.6)} for t in ts]}
+                       for al, ts in albums.items()]})
+    return artists
+
+
 def artist_weight(artist: dict, yf: float) -> float:
     z = (yf - artist["peak"]) / artist["spread"]
     return artist["weight"] * math.exp(-0.5 * z * z) + 0.02
@@ -137,10 +217,13 @@ HOUR_WEEKEND = [0.9, 0.6, 0.3, 0.1, 0.05, 0.05, 0.1, 0.3, 0.7, 1.3, 1.8, 2.0,
                 2.0, 1.8, 1.7, 1.6, 1.7, 1.9, 2.0, 2.1, 2.4, 2.4, 1.9, 1.3]
 
 
-def generate(seed: int, target_plays: int) -> tuple[list[dict], dict]:
+def generate(seed: int, target_plays: int, playlist: Path | None = None) -> tuple[list[dict], dict]:
+    """playlist=None -> fully made-up artists (the fallback)."""
     rng = random.Random(seed)
-    n_artists = 320 if target_plays <= 300_000 else 900
-    catalogue = build_catalogue(rng, n_artists)
+    if playlist is not None:
+        catalogue = build_catalogue_from_playlist(rng, load_playlist(playlist))
+    else:
+        catalogue = build_catalogue(rng, 320 if target_plays <= 300_000 else 900)
     podcasts = [{"name": n, "mins": m, "episodes": [
         {"name": f"Ep. {i}: {rng.choice(WORDS)} {rng.choice(WORDS)}", "uri": make_uri(rng, "episode")}
         for i in range(1, 160)]} for n, m in PODCASTS]
@@ -220,11 +303,20 @@ def generate(seed: int, target_plays: int) -> tuple[list[dict], dict]:
             if rng.random() < 0.01:
                 events.append(_track(t, rng.randint(0, 900), None, None, None, platform, country,
                                      offline, shuffle, None, "clickrow", "endplay", rng))
+    # A session that runs past midnight must not leak into a planted gap (dates are London time,
+    # and a play is placed at its start).
+    def starts_in_gap(e: dict) -> bool:
+        end = dt.datetime.strptime(e["ts"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+        local = (end - dt.timedelta(milliseconds=e["ms_played"])).astimezone(LONDON).date()
+        return any(a <= local <= b for a, b in gaps)
+
+    events = [e for e in events if not starts_in_gap(e)]
     events.sort(key=lambda e: e["ts"])
     manifest = {
         "seed": seed,
         "date_range": [START.isoformat(), END.isoformat()],
-        "fictional": True,
+        "fictional": True,  # the plays are invented, even when the songs are real
+        "source": playlist.name if playlist else "synthetic",
         "planted_gaps": [[a.isoformat(), b.isoformat()] for a, b in gaps],
         "planted_trips": [[a.isoformat(), b.isoformat(), c] for a, b, c in trips],
         "artists": [{"name": a["name"], "genre": a["genre"], "peak_year": round(a["peak"], 2),
@@ -309,10 +401,17 @@ def main() -> None:
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--seed", type=int, default=2026)
     p.add_argument("--target-plays", type=int, default=150_000)
+    p.add_argument("--playlist", type=Path, default=None,
+                   help="playlist file (our TSV or an Exportify CSV); default: the bundled Musical Emporium list")
+    p.add_argument("--synthetic", action="store_true", help="ignore playlists, invent every artist")
     args = p.parse_args()
-    events, manifest = generate(args.seed, args.target_plays)
+    playlist = None if args.synthetic else (args.playlist or (DEFAULT_PLAYLIST if DEFAULT_PLAYLIST.exists() else None))
+    if args.playlist and not args.playlist.exists():
+        raise SystemExit(f"playlist file not found: {args.playlist}")
+    events, manifest = generate(args.seed, args.target_plays, playlist)
     files = write_files(events, manifest, args.out)
-    print(f"{len(events):,} plays in {len(files)} files -> {args.out}")
+    print(f"{len(events):,} plays in {len(files)} files -> {args.out} "
+          f"({len(manifest['artists'])} artists, source: {manifest['source']})")
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ from sil.importer import import_paths, set_timezone
 
 
 def test_all_rows_imported(db, raw_rows):
-    assert db.play_count() == len(raw_rows) == 131_221
+    assert db.play_count() == len(raw_rows) == 131_932
     assert db.scalar("SELECT count(*) FROM rejected_rows") == 0
 
 
@@ -29,7 +29,7 @@ def test_reimport_same_files_is_noop(sample_dir):
     assert import_paths(d, [sample_dir]).status == "ok"
     again = import_paths(d, [sample_dir])
     assert again.status == "already_imported"
-    assert d.play_count() == 131_221
+    assert d.play_count() == 131_932
 
 
 def test_overlapping_files_are_deduplicated(sample_dir, tmp_path):

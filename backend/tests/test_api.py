@@ -12,7 +12,7 @@ def client(db):
 
 
 def test_status(client):
-    assert client.get("/api/status").json()["plays"] == 131_221
+    assert client.get("/api/status").json()["plays"] == 131_932
 
 
 def test_ask_and_follow_up(client):
@@ -31,7 +31,7 @@ def test_edit_via_query(client):
 
 def test_dashboard_and_quality(client, manifest):
     d = client.get("/api/dashboard").json()
-    assert d["headline"]["artists"] == 320 and len(d["top_artists"]) == 10
+    assert d["headline"]["artists"] == len(manifest["artists"]) and len(d["top_artists"]) == 10
     q = client.get("/api/quality").json()
     gaps = {(g["gap_from"], g["gap_to"]) for g in q["gaps"]}
     for a, b in manifest["planted_gaps"]:
@@ -39,4 +39,4 @@ def test_dashboard_and_quality(client, manifest):
 
 
 def test_entities(client):
-    assert client.get("/api/entities?q=lunar cath").json()[0]["name"] == "Lunar Cathedrals"
+    assert client.get("/api/entities?q=cavet").json()[0]["name"] == "Cavetown"

@@ -5,7 +5,7 @@ import pytest
 from sil.engine import data_bounds
 from sil.grammar import EntityIndex, parse
 
-SIX = ["Lunar Cathedrals", "Lunar Mountains", "Nadia Delacroix", "Tidal Engines", "Golden Cartographers", "Ivy Okafor"]
+SIX = ["Muse", "The 1975", "Cavetown", "Lemaitre", "Kid Cudi", "Keane"]
 
 
 @pytest.fixture(scope="module")
@@ -18,8 +18,8 @@ def p(ctx, text, previous=None):
 
 
 def test_acceptance_question(ctx):
-    r = p(ctx, "monthly listening hours for Lunar Cathedrals, Lunar Mountains, Nadia Delacroix, Tidal Engines, "
-               "Golden Cartographers and Ivy Okafor over the last four years")
+    r = p(ctx, "monthly listening hours for Muse, The 1975, Cavetown, Lemaitre, "
+               "Kid Cudi and Keane over the last four years")
     s = r.spec
     assert r.error is None and r.unknown == []
     assert s.measure == "hours" and s.time_grain == "month" and s.artists == SIX
@@ -45,7 +45,7 @@ def test_acceptance_question(ctx):
     ("cumulative hours by month", dict(cumulative=True, time_grain="month")),
     ("top artists in the evening", dict(split_by="artist", hours=list(range(17, 22)))),
     ("top artist in summer 2022", dict(top_n=1, date_from=dt.date(2022, 6, 1), date_to=dt.date(2022, 9, 1))),
-    ("Lunar Cathedrals", dict(artists=["Lunar Cathedrals"], time_grain="month")),
+    ("Muse", dict(artists=["Muse"], time_grain="month")),
 ])
 def test_patterns(ctx, text, expect):
     r = p(ctx, text)
@@ -56,19 +56,19 @@ def test_patterns(ctx, text, expect):
 
 
 def test_track_by_artist(ctx):
-    s = p(ctx, "Kingdom by Lunar Mountains plays per month").spec
-    assert s.tracks == ["Kingdom — Lunar Mountains"] and s.artists == []
+    s = p(ctx, "Robbers by The 1975 plays per month").spec
+    assert s.tracks == ["Robbers — The 1975"] and s.artists == []
 
 
 def test_unknown_name_is_reported_not_ignored(ctx):
-    r = p(ctx, "Radiohead monthly hours")
-    assert "radiohead" in r.unknown
-    assert r.error and "radiohead" in r.error
+    r = p(ctx, "Metallica monthly hours")
+    assert "metallica" in r.unknown
+    assert r.error and "metallica" in r.error
 
 
 def test_typo_gets_a_suggestion(ctx):
-    r = p(ctx, "Lunar Catherdals monthly")
-    assert "Lunar Cathedrals" in r.suggestions
+    r = p(ctx, "Cavetwn monthly")
+    assert "Cavetown" in r.suggestions
 
 
 def test_nonsense_is_refused(ctx):
@@ -77,15 +77,15 @@ def test_nonsense_is_refused(ctx):
 
 
 def test_follow_ups(ctx):
-    s = p(ctx, "monthly hours for Lunar Cathedrals and Tidal Engines over the last 4 years").spec
+    s = p(ctx, "monthly hours for Muse and Lemaitre over the last 4 years").spec
     s2 = p(ctx, "only weekends", s)
     assert s2.is_followup and s2.spec.weekdays == [6, 7] and s2.spec.artists == s.artists
     s3 = p(ctx, "as a percentage", s2.spec).spec
     assert s3.percent and s3.weekdays == [6, 7]
-    s4 = p(ctx, "add Ivy Okafor", s3).spec
-    assert s4.artists == ["Lunar Cathedrals", "Tidal Engines", "Ivy Okafor"]
-    s5 = p(ctx, "remove Tidal Engines", s4).spec
-    assert s5.artists == ["Lunar Cathedrals", "Ivy Okafor"]
+    s4 = p(ctx, "add Keane", s3).spec
+    assert s4.artists == ["Muse", "Lemaitre", "Keane"]
+    s5 = p(ctx, "remove Lemaitre", s4).spec
+    assert s5.artists == ["Muse", "Keane"]
     s6 = p(ctx, "what about 2021", s5).spec
     assert s6.date_from == dt.date(2021, 1, 1) and s6.artists == s5.artists
     s7 = p(ctx, "by year instead", s6).spec
@@ -97,6 +97,6 @@ def test_follow_ups(ctx):
 
 
 def test_new_question_after_previous_is_not_merged(ctx):
-    s = p(ctx, "monthly hours for Lunar Cathedrals").spec
+    s = p(ctx, "monthly hours for Muse").spec
     r = p(ctx, "top 10 songs in 2023", s)
     assert not r.is_followup and r.spec.artists == []
