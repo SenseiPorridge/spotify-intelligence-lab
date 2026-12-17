@@ -168,6 +168,47 @@ def _stage_basic(db: Database, path: Path, name: str) -> None:
     """, [name, str(path)])
 
 
+def _stage_many(db: Database, items: list[tuple[str, Path]], kind: str) -> None:
+    """Stage many files of one kind with a single read_json call (DuckDB then parses them in parallel).
+
+    Same columns and conversions as _stage_extended / _stage_basic. Raises if any file is unreadable, and
+    nothing is staged then (one INSERT statement), so the caller can fall back to one file at a time.
+    """
+    db.execute("CREATE OR REPLACE TEMP TABLE _names (path VARCHAR, name VARCHAR)")
+    with db.lock:
+        db.con.executemany("INSERT INTO _names VALUES (?, ?)", [[str(p), n] for n, p in items])
+    paths = [str(p) for _, p in items]
+    if kind == "extended":
+        select = f"""
+            r.filename, TRY_CAST(ts AS TIMESTAMPTZ), TRY_CAST(ms_played AS BIGINT),
+            master_metadata_track_name, master_metadata_album_artist_name,
+            master_metadata_album_album_name, spotify_track_uri,
+            episode_name, episode_show_name, spotify_episode_uri,
+            audiobook_title, audiobook_chapter_title, audiobook_chapter_uri,
+            platform, conn_country, reason_start, reason_end,
+            {_bool('shuffle')}, {_bool('skipped')}, {_bool('offline')}, {_bool('incognito_mode')},
+            ts AS raw_ts, ms_played AS raw_ms"""
+        cols = EXTENDED_COLUMNS
+    else:
+        select = """
+            r.filename, TRY_CAST(endTime || ':00+00' AS TIMESTAMPTZ), TRY_CAST(msPlayed AS BIGINT),
+            CASE WHEN podcastName IS NULL THEN trackName END,
+            CASE WHEN podcastName IS NULL THEN artistName END,
+            NULL, NULL,
+            episodeName, podcastName, NULL, NULL, NULL, NULL,
+            NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+            endTime, msPlayed"""
+        cols = BASIC_COLUMNS
+    db.execute(f"""
+        INSERT INTO _stage
+        SELECT {select}
+        FROM read_json(?, format='array', columns={_cols(cols)}, filename=true) r
+    """, [paths])
+    # Swap the file path for the display name afterwards (an UPDATE keeps row order; a join would not).
+    db.execute("UPDATE _stage SET source_file = n.name FROM _names n WHERE _stage.source_file = n.path")
+    db.execute("DROP TABLE IF EXISTS _names")
+
+
 STAGE_DDL = """
 CREATE OR REPLACE TEMP TABLE _stage (
     source_file VARCHAR, ts_end TIMESTAMPTZ, ms_played BIGINT,
@@ -231,13 +272,27 @@ def import_paths(db: Database, paths: list[Path | str], source_name: str | None 
 
         with db.lock:
             db.execute(STAGE_DDL)
-            for name, path, kind in usable:
-                try:
-                    (_stage_extended if kind == "extended" else _stage_basic)(db, path, name)
-                    n = db.scalar("SELECT count(*) FROM _stage WHERE source_file = ?", [name])
-                    report.files.append(FileReport(name, kind, rows=int(n)))
-                except Exception as exc:  # unreadable JSON: report it, keep going
-                    report.files.append(FileReport(name, "skipped", note=f"could not read: {exc}"[:300]))
+            staged: dict[str, FileReport] = {}
+            for kind in ("extended", "basic"):
+                group = [(n, p) for n, p, k in usable if k == kind]
+                if not group:
+                    continue
+                try:   # fast path: every file of this kind in one parallel read
+                    _stage_many(db, group, kind)
+                    counts = {r["source_file"]: int(r["n"]) for r in
+                              db.query("SELECT source_file, count(*) AS n FROM _stage GROUP BY 1")}
+                    for name, _ in group:
+                        staged[name] = FileReport(name, kind, rows=counts.get(name, 0))
+                except Exception:  # at least one file is unreadable: find it by going one file at a time
+                    db.execute("DROP TABLE IF EXISTS _names")
+                    for name, path in group:
+                        try:
+                            (_stage_extended if kind == "extended" else _stage_basic)(db, path, name)
+                            n = db.scalar("SELECT count(*) FROM _stage WHERE source_file = ?", [name])
+                            staged[name] = FileReport(name, kind, rows=int(n))
+                        except Exception as exc:  # unreadable JSON: report it, keep going
+                            staged[name] = FileReport(name, "skipped", note=f"could not read: {exc}"[:300])
+            report.files += [staged[name] for name, _, _ in usable]
 
             report.rows_read = int(db.scalar("SELECT count(*) FROM _stage"))
             batch_id = int(db.scalar(
@@ -264,7 +319,7 @@ def import_paths(db: Database, paths: list[Path | str], source_name: str | None 
             db.execute(f"""
                 CREATE OR REPLACE TEMP TABLE _good AS
                 SELECT * FROM _stage WHERE ({REJECT_REASON}) IS NULL
-                QUALIFY row_number() OVER (PARTITION BY {DEDUPE_KEY} ORDER BY source_file) = 1
+                QUALIFY row_number() OVER (PARTITION BY {DEDUPE_KEY} ORDER BY source_file, rowid) = 1
             """)
             within_dupes = report.rows_read - report.rows_rejected - int(db.scalar("SELECT count(*) FROM _good"))
             before = db.play_count()

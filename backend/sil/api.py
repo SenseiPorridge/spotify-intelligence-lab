@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from . import ai_bridge, backup, charts, engine, grammar, importer, insights, musicdata, pages, voice
+from . import ai_bridge, backup, cache, charts, engine, grammar, importer, insights, musicdata, pages, voice
 from .db import Database
 from .spec import QuerySpec
 
@@ -51,7 +51,7 @@ def get_index() -> grammar.EntityIndex:
 def _respond(spec: QuerySpec, parse: grammar.ParseResult | None = None) -> dict:
     db = get_db()
     try:
-        result = engine.run(db, spec).to_dict()
+        result = cache.cached(db, ("query", spec.model_dump_json()), lambda: engine.run(db, spec).to_dict())
         err = None
     except engine.QueryError as exc:
         result, err = None, str(exc)
@@ -119,12 +119,15 @@ async def import_files(files: list[UploadFile] = File(...)):
 
 @app.get("/api/quality")
 def quality():
-    return jsonable_encoder(insights.quality(get_db()))
+    db = get_db()
+    return cache.cached(db, ("quality",), lambda: jsonable_encoder(insights.quality(db)))
 
 
 @app.get("/api/dashboard")
 def dashboard(date_from: Optional[dt.date] = None, date_to: Optional[dt.date] = None):
-    return jsonable_encoder(insights.dashboard(get_db(), date_from, date_to))
+    db = get_db()
+    return cache.cached(db, ("dashboard", date_from, date_to),
+                        lambda: jsonable_encoder(insights.dashboard(db, date_from, date_to)))
 
 
 def _try_ai(body: AskBody, parse: grammar.ParseResult, bounds) -> dict | None:
@@ -286,7 +289,8 @@ async def restore_upload(file: UploadFile = File(...)):
 @app.get("/api/artist")
 def artist(name: str):
     try:
-        return jsonable_encoder(pages.artist_page(get_db(), name))
+        db = get_db()
+        return cache.cached(db, ("artist", name), lambda: jsonable_encoder(pages.artist_page(db, name)))
     except pages.NotFound:
         raise HTTPException(404, f"“{name}” isn't in your listening history.")
 
@@ -294,7 +298,8 @@ def artist(name: str):
 @app.get("/api/track")
 def track(artist: str, track: str):
     try:
-        return jsonable_encoder(pages.track_page(get_db(), artist, track))
+        db = get_db()
+        return cache.cached(db, ("track", artist, track), lambda: jsonable_encoder(pages.track_page(db, artist, track)))
     except pages.NotFound:
         raise HTTPException(404, f"“{track}” by {artist} isn't in your listening history.")
 
@@ -303,8 +308,9 @@ def track(artist: str, track: str):
 # --- charts, recap, habits, history ---------------------------------------------------
 
 def _bad(fn, *a, **k):
+    db = get_db()
     try:
-        return jsonable_encoder(fn(get_db(), *a, **k))
+        return cache.cached(db, (fn.__name__, a, tuple(sorted(k.items()))), lambda: jsonable_encoder(fn(db, *a, **k)))
     except charts.BadRequest as e:
         raise HTTPException(400, str(e))
 
@@ -350,7 +356,8 @@ def history(q: str = "", date_from: Optional[dt.date] = None, date_to: Optional[
 @app.get("/api/album")
 def album(artist: str, album: str):
     try:
-        return jsonable_encoder(charts.album_page(get_db(), artist, album))
+        db = get_db()
+        return cache.cached(db, ("album", artist, album), lambda: jsonable_encoder(charts.album_page(db, artist, album)))
     except pages.NotFound:
         raise HTTPException(404, f"“{album}” by {artist} isn't in your listening history.")
 
@@ -388,7 +395,8 @@ def musicdata_clear():
 
 @app.get("/api/genres")
 def genres_summary(date_from: Optional[dt.date] = None, date_to: Optional[dt.date] = None, top: int = 10):
-    return jsonable_encoder(musicdata.summary(get_db(), date_from, date_to, min(max(top, 1), 100)))
+    db, n = get_db(), min(max(top, 1), 100)
+    return cache.cached(db, ("genres", date_from, date_to, n), lambda: jsonable_encoder(musicdata.summary(db, date_from, date_to, n)))
 
 
 # --- saved questions ------------------------------------------------------------

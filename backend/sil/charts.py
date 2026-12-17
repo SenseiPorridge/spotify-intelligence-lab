@@ -230,24 +230,26 @@ def habits(db: Database, date_from: dt.date | None = None, date_to: dt.date | No
         SELECT min(d) AS start, max(d) AS "end", CAST(count(*) AS INTEGER) AS days FROM g GROUP BY grp ORDER BY "end" DESC""", p)
     longest = max(runs, key=lambda r: (r["days"], -r["start"].toordinal())) if runs else None
     current = runs[0] if runs and runs[0]["end"] == last_day else None
-    sessions = db.query(f"""
-        WITH s AS (SELECT ts_start, ts_end, ms_played, ts_local,
-                          lag(ts_end) OVER (ORDER BY ts_start, ts_end) AS prev_end
-                   FROM plays WHERE {w}),
-        n AS (SELECT *, sum(CASE WHEN prev_end IS NULL OR ts_start - prev_end > INTERVAL '{SESSION_GAP_MINUTES} minutes'
-                                 THEN 1 ELSE 0 END) OVER (ORDER BY ts_start, ts_end) AS sid FROM s),
-        g AS (SELECT sid, min(ts_start) AS a, max(ts_end) AS b, count(*) AS streams, sum(ms_played) AS ms,
-                     min(ts_local) AS local_start FROM n GROUP BY sid)
-        SELECT count(*) AS sessions, avg(epoch(b - a)) / 60.0 AS avg_minutes, max(epoch(b - a)) / 60.0 AS longest_minutes,
-               avg(streams) AS avg_streams, max(streams) AS most_streams
-        FROM g""", p)[0]
-    longest_session = db.query(f"""
-        WITH s AS (SELECT ts_start, ts_end, ts_local, lag(ts_end) OVER (ORDER BY ts_start, ts_end) AS prev_end
-                   FROM plays WHERE {w}),
-        n AS (SELECT *, sum(CASE WHEN prev_end IS NULL OR ts_start - prev_end > INTERVAL '{SESSION_GAP_MINUTES} minutes'
-                                 THEN 1 ELSE 0 END) OVER (ORDER BY ts_start, ts_end) AS sid FROM s)
-        SELECT min(ts_local) AS start, epoch(max(ts_end) - min(ts_start)) / 60.0 AS minutes, count(*) AS streams
-        FROM n GROUP BY sid ORDER BY minutes DESC, start LIMIT 1""", p)
+    # Sessions are built once (one sort of every play) and both the summary and the longest session read it.
+    with db.lock:
+        db.execute(f"""
+            CREATE OR REPLACE TEMP TABLE _sessions AS
+            WITH s AS (SELECT ts_start, ts_end, ts_local, lag(ts_end) OVER (ORDER BY ts_start, ts_end) AS prev_end
+                       FROM plays WHERE {w}),
+            n AS (SELECT *, sum(CASE WHEN prev_end IS NULL OR ts_start - prev_end > INTERVAL '{SESSION_GAP_MINUTES} minutes'
+                                     THEN 1 ELSE 0 END) OVER (ORDER BY ts_start, ts_end) AS sid FROM s)
+            SELECT sid, epoch(max(ts_end) - min(ts_start)) AS secs, count(*) AS streams,
+                   min(ts_local) AS local_start
+            FROM n GROUP BY sid""", p)
+        try:
+            sessions = db.query("""
+                SELECT count(*) AS sessions, avg(secs) / 60.0 AS avg_minutes, max(secs) / 60.0 AS longest_minutes,
+                       avg(streams) AS avg_streams, max(streams) AS most_streams FROM _sessions""")[0]
+            longest_session = db.query("""
+                SELECT local_start AS start, secs / 60.0 AS minutes, streams FROM _sessions
+                ORDER BY secs DESC, local_start LIMIT 1""")
+        finally:
+            db.execute("DROP TABLE IF EXISTS _sessions")
     platforms = db.query(f"""SELECT {PLATFORM_FAMILY} AS platform, sum(ms_played) / 3600000.0 AS hours,
                               {PLAY} AS plays FROM plays WHERE {w} GROUP BY 1 ORDER BY hours DESC LIMIT 8""", p)
     mode = db.query(f"""SELECT 100.0 * avg(CASE WHEN shuffle THEN 1 ELSE 0 END) AS shuffle_pct,

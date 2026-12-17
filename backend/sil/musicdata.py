@@ -21,6 +21,7 @@ lowers coverage, which every answer reports; a wrong match would put wrong numbe
 
 from __future__ import annotations
 
+import math
 import json
 import re
 import threading
@@ -393,20 +394,25 @@ def is_running() -> bool:
 
 def coverage(db: Database, where: str = "media = 'music'", params: list | None = None) -> dict:
     """How much of the listening (by time) has genres and release years. Exact, from the cache."""
+    # Collapse the plays to one row per (artist, album) first, then join the small lookup tables to that:
+    # same counts and sums as joining every play, without touching a million rows with the join.
     row = db.query(f"""
-        SELECT count(DISTINCT lower(x.artist)) AS artists,
-               count(DISTINCT lower(x.artist)) FILTER (WHERE a.status IS NOT NULL AND a.status <> 'error') AS artists_checked,
-               count(DISTINCT lower(x.artist)) FILTER (WHERE g.artist_key IS NOT NULL) AS artists_with_genres,
-               count(DISTINCT lower(x.album) || ' — ' || lower(x.artist)) FILTER (WHERE x.album IS NOT NULL) AS albums,
-               count(DISTINCT lower(x.album) || ' — ' || lower(x.artist)) FILTER (WHERE x.release_year IS NOT NULL) AS albums_with_year,
-               coalesce(sum(x.ms_played), 0) AS ms,
-               coalesce(sum(x.ms_played) FILTER (WHERE g.artist_key IS NOT NULL), 0) AS ms_genre,
-               coalesce(sum(x.ms_played) FILTER (WHERE x.release_year IS NOT NULL), 0) AS ms_year
-        FROM (SELECT * FROM plays_x WHERE {where}) x
-        LEFT JOIN mb_artists a ON a.artist_key = lower(x.artist)
+        WITH x AS (
+            SELECT lower(artist) AS ak, lower(album) || ' — ' || lower(artist) AS albk, sum(ms_played) AS ms
+            FROM plays WHERE {where} AND artist IS NOT NULL GROUP BY 1, 2)
+        SELECT count(DISTINCT x.ak) AS artists,
+               count(DISTINCT x.ak) FILTER (WHERE a.status IS NOT NULL AND a.status <> 'error') AS artists_checked,
+               count(DISTINCT x.ak) FILTER (WHERE g.artist_key IS NOT NULL) AS artists_with_genres,
+               count(DISTINCT x.albk) AS albums,
+               count(DISTINCT x.albk) FILTER (WHERE m.release_year IS NOT NULL) AS albums_with_year,
+               coalesce(sum(x.ms), 0) AS ms,
+               coalesce(sum(x.ms) FILTER (WHERE g.artist_key IS NOT NULL), 0) AS ms_genre,
+               coalesce(sum(x.ms) FILTER (WHERE m.release_year IS NOT NULL), 0) AS ms_year
+        FROM x
+        LEFT JOIN mb_artists a ON a.artist_key = x.ak
         LEFT JOIN (SELECT DISTINCT artist_key FROM artist_genres WHERE rank <= {GENRES_PER_ARTIST}) g
-               ON g.artist_key = lower(x.artist)
-        WHERE x.artist IS NOT NULL""", params or [])[0]
+               ON g.artist_key = x.ak
+        LEFT JOIN mb_albums m ON m.album_key = x.albk AND m.status = 'found'""", params or [])[0]
     ms = row.pop("ms") or 0
     row["genre_pct"] = 100.0 * row.pop("ms_genre") / ms if ms else 0.0
     row["year_pct"] = 100.0 * row.pop("ms_year") / ms if ms else 0.0
@@ -436,22 +442,44 @@ def summary(db: Database, date_from=None, date_to=None, top: int = 10) -> dict:
     where = " AND ".join(w)
     total = db.query(f"SELECT coalesce(sum(ms_played), 0) / 3600000.0 AS hours, "
                      f"count(*) FILTER (WHERE ms_played >= 30000) AS plays FROM plays WHERE {where}", p)[0]
+    # Collapse the plays to one row per artist (and per album) first, then join the small genre / year
+    # tables to that. The totals are the same as joining every play; it just avoids a million-row join.
     genres = db.query(f"""
-        SELECT genre, sum(ms_played) / 3600000.0 AS hours, count(*) FILTER (WHERE ms_played >= 30000) AS plays,
-               count(DISTINCT artist) AS artists
-        FROM plays_g WHERE {where} GROUP BY 1 ORDER BY hours DESC, genre LIMIT ?""", p + [top])
+        WITH a AS (SELECT artist, lower(artist) AS ak, sum(ms_played) AS ms,
+                          count(*) FILTER (WHERE ms_played >= 30000) AS plays
+                   FROM plays WHERE {where} AND artist IS NOT NULL GROUP BY 1, 2)
+        SELECT g.genre, sum(a.ms) / 3600000.0 AS hours, sum(a.plays) AS plays, count(DISTINCT a.artist) AS artists
+        FROM a JOIN artist_genres g ON g.artist_key = a.ak AND g.rank <= {GENRES_PER_ARTIST}
+        GROUP BY 1 ORDER BY hours DESC, genre LIMIT ?""", p + [top])
     for g in genres:
         g["pct"] = 100.0 * g["hours"] / total["hours"] if total["hours"] else 0.0
-    decades = db.query(f"""
-        SELECT CAST(release_year // 10 * 10 AS INTEGER) AS decade, sum(ms_played) / 3600000.0 AS hours,
-               count(*) FILTER (WHERE ms_played >= 30000) AS plays
-        FROM plays_x WHERE {where} AND release_year IS NOT NULL GROUP BY 1 ORDER BY 1""", p)
+    by_year = db.query(f"""
+        WITH al AS (SELECT lower(album) || ' — ' || lower(coalesce(artist, '')) AS k, sum(ms_played) AS ms,
+                           count(*) FILTER (WHERE ms_played >= 30000) AS plays
+                    FROM plays WHERE {where} AND album IS NOT NULL GROUP BY 1)
+        SELECT m.release_year AS year, sum(al.ms) AS ms, sum(al.plays) AS plays
+        FROM al JOIN mb_albums m ON m.album_key = al.k AND m.status = 'found'
+        WHERE m.release_year IS NOT NULL GROUP BY 1 ORDER BY 1""", p)
+    by_decade: dict[int, list] = {}
+    for r in by_year:
+        d = by_decade.setdefault(int(r["year"] // 10 * 10), [0, 0])
+        d[0] += r["ms"]
+        d[1] += r["plays"]
+    decades = [{"decade": k, "hours": v[0] / 3600000.0, "plays": v[1]} for k, v in sorted(by_decade.items())]
     known = sum(d["hours"] for d in decades)
     for d in decades:
         d["pct"] = 100.0 * d["hours"] / known if known else 0.0
-    # Median release year of plays (30s+), each play counted once.
-    median = db.scalar(f"""SELECT quantile_disc(release_year, 0.5) FROM plays_x
-                           WHERE {where} AND release_year IS NOT NULL AND ms_played >= 30000""", p)
+    # Median release year of plays (30s+), each play counted once: the middle one of the sorted plays
+    # (what quantile_disc(year, 0.5) picks), found by walking the per-year counts.
+    n_plays = sum(r["plays"] for r in by_year)
+    median = None
+    if n_plays:
+        target, seen = max(1, math.ceil(n_plays * 0.5)), 0
+        for r in by_year:
+            seen += r["plays"]
+            if seen >= target:
+                median = r["year"]
+                break
     cov = coverage(db, where, p)
     return {"total": total, "genres": genres, "decades": decades, "median_release_year": median,
             "coverage": cov,
