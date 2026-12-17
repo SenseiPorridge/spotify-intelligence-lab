@@ -15,10 +15,14 @@ ap.add_argument("model")
 ap.add_argument("--cpu", action="store_true")
 ap.add_argument("--threads", type=int)
 ap.add_argument("--out", default=str(HERE / "results"))
+ap.add_argument("--limit", type=int, help="only the first N questions (quick speed checks)")
+ap.add_argument("--tag", default="", help="added to the results file name")
 ap.add_argument("--host", default="http://127.0.0.1:11434")
 a = ap.parse_args()
 
 data = json.loads((HERE / "prompts.json").read_text(encoding="utf-8"))
+if a.limit:
+    data["items"] = data["items"][:a.limit]
 opts = {"temperature": 0, "num_ctx": 4096}
 if a.cpu:
     opts["num_gpu"] = 0
@@ -39,7 +43,7 @@ t0 = time.time()
 call(data["items"][0]["messages"])
 load_s = time.time() - t0
 
-name = a.model.replace(":", "_").replace("/", "_") + ("-cpu" if a.cpu else "") + (f"-t{a.threads}" if a.threads else "")
+name = a.model.replace(":", "_").replace("/", "_") + ("-cpu" if a.cpu else "") + (f"-t{a.threads}" if a.threads else "") + (f"-{a.tag}" if a.tag else "")
 out = Path(a.out); out.mkdir(exist_ok=True)
 with open(out / f"{name}.jsonl", "w", encoding="utf-8") as f:
     for i, it in enumerate(data["items"]):

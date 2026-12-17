@@ -83,7 +83,11 @@ def main(paths):
         ok, hybrid, secs = [], [], []
         for i, q in enumerate(qs):
             rec = by_q.get(q["q"])
-            if not rec or rec.get("error"):
+            if not rec:
+                ok.append(None)
+                hybrid.append(None)
+                continue
+            if rec.get("error"):
                 ok.append(False)
                 hybrid.append(rule_ok[i])
                 continue
@@ -108,12 +112,14 @@ def main(paths):
             print(f"{name:38} {sum(val[0]):>3}/{n}")
             continue
         ok, hybrid, secs = val
+        m = sum(v is not None for v in ok)
+        ok, hybrid = [v for v in ok if v is not None], [v for v in hybrid if v is not None]
         med = statistics.median(secs) if secs else float('nan')
         p90 = sorted(secs)[int(len(secs) * 0.9) - 1] if secs else float('nan')
-        print(f"{name:38} {sum(ok):>3}/{n} {sum(hybrid):>5}/{n} {med:>9.2f} {p90:>7.2f}")
+        print(f"{name:38} {sum(ok):>3}/{m} {sum(hybrid):>5}/{m} {med:>9.2f} {p90:>7.2f}")
     if "-v" in sys.argv:
         for i, q in enumerate(qs):
-            marks = " ".join("✓" if v[0][i] else "✗" for v in rows.values())
+            marks = " ".join("·" if v[0][i] is None else "✓" if v[0][i] else "✗" for v in rows.values())
             print(marks, q["q"])
 
 
