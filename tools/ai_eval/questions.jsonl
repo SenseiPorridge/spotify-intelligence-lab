@@ -1,0 +1,50 @@
+{"q": "top 10 songs in 2023", "e": {"split_by": "track", "top_n": 10, "period": "2023"}}
+{"q": "monthly hours for Muse and Keane", "e": {"artists": ["Muse", "Keane"], "time_grain": "month", "measure": "hours"}}
+{"q": "who did I listen to most last year", "e": {"split_by": "artist", "top_n": 1, "period": "last year"}}
+{"q": "skip rate by month in 2025", "e": {"measure": "skip_rate", "time_grain": "month", "period": "2025"}}
+{"q": "how many different artists per year", "e": {"measure": "artists", "time_grain": "year"}}
+{"q": "top artists in the evening", "e": {"split_by": "artist", "hours": [17, 18, 19, 20, 21]}}
+{"q": "what was my most-played tune back in 2023?", "e": {"split_by": "track", "top_n": 1, "measure": "plays", "period": "2023"}}
+{"q": "which band have I been obsessed with this year", "e": {"split_by": "artist", "top_n": 1, "period": "this year"}}
+{"q": "how much Muse did I listen to in 2024", "e": {"artists": ["Muse"], "measure": "hours", "time_grain": null, "period": "2024"}}
+{"q": "did I listen to more Keane or Cavetown last year", "e": {"artists": ["Keane", "Cavetown"], "split_by": "artist", "period": "last year"}}
+{"q": "show me how my 1975 listening changed over the years", "e": {"artists": ["The 1975"], "time_grain": "year"}}
+{"q": "give me my top five albums ever", "e": {"split_by": "album", "top_n": 5, "period": null}}
+{"q": "what time of day do I usually put music on", "e": {"time_grain": "hour", "artists": []}}
+{"q": "which day of the week do I listen the most", "e": {"time_grain": "weekday", "artists": []}}
+{"q": "how many hours of music did I stream on weekends in 2024", "e": {"measure": "hours", "weekdays": [6, 7], "period": "2024"}}
+{"q": "how many times have I played Knights of Cydonia", "e": {"tracks": ["Knights of Cydonia"], "measure": "plays"}}
+{"q": "plays of Somewhere Only We Know per month", "e": {"tracks": ["Somewhere Only We Know"], "measure": "plays", "time_grain": "month"}}
+{"q": "what are the songs I play most by Cavetown", "e": {"split_by": "track", "artists": ["Cavetown"]}}
+{"q": "Kid Cudi vs Lemaitre, month by month", "e": {"artists": ["Kid Cudi", "Lemaitre"], "time_grain": "month"}}
+{"q": "what share of my listening is Muse each year", "e": {"artists": ["Muse"], "percent": true, "time_grain": "year"}}
+{"q": "how much did I listen to in total during summer 2022", "e": {"measure": "hours", "period": "summer 2022", "split_by": null}}
+{"q": "top 3 artists on Friday nights", "e": {"split_by": "artist", "top_n": 3, "weekdays": [5], "hours": [22, 23, 0, 1, 2, 3, 4]}}
+{"q": "how many new songs did I discover in 2025", "e": {"measure": "tracks", "period": "2025"}}
+{"q": "which artists did I play most while I was in Spain", "e": {"split_by": "artist", "countries": ["ES"]}}
+{"q": "my favourite songs in the mornings", "e": {"split_by": "track", "hours": [5, 6, 7, 8, 9, 10, 11]}}
+{"q": "rank my top 20 artists by number of plays in 2024", "e": {"split_by": "artist", "top_n": 20, "measure": "plays", "period": "2024"}}
+{"q": "how often do I skip The 1975 songs", "e": {"measure": "skip_rate", "artists": ["The 1975"]}}
+{"q": "running total of my listening hours since 2022", "e": {"cumulative": true, "measure": "hours", "period": "since 2022"}}
+{"q": "break down my listening by country", "e": {"split_by": "country"}}
+{"q": "what albums by Keane have I listened to most", "e": {"split_by": "album", "artists": ["Keane"]}}
+{"q": "chart my Muse plays week by week in 2025", "e": {"artists": ["Muse"], "measure": "plays", "time_grain": "week", "period": "2025"}}
+{"q": "minutes listened per day in March 2025", "e": {"measure": "minutes", "time_grain": "day", "period": "march 2025"}}
+{"q": "the 1975 vs muse vs keane, total hours", "e": {"artists": ["The 1975", "Muse", "Keane"], "measure": "hours", "split_by": "artist"}}
+{"q": "who's my number one artist of all time", "e": {"split_by": "artist", "top_n": 1, "period": null}}
+{"q": "what podcasts do I listen to most", "e": {"split_by": "show", "media": "podcast"}}
+{"q": "how many unique albums did I play in 2023", "e": {"measure": "albums", "period": "2023"}}
+{"q": "I'd like a heatmap of when I listen", "e": {"time_grain": ["hour", "weekday"]}}
+{"q": "biggest artists of the last 6 months", "e": {"split_by": "artist", "period": "last 6 months"}}
+{"q": "how much time did i spend listening to cavetown in the past two years", "e": {"artists": ["Cavetown"], "measure": "hours", "period": "last 2 years"}}
+{"q": "favourite tracks in 2024, ignoring anything I skipped", "e": {"split_by": "track", "exclude_skipped": true, "period": "2024"}}
+{"q": "what was I playing most in December 2025", "e": {"split_by": ["track", "artist"], "period": "december 2025"}}
+{"q": "muse as a percentage of everything, monthly", "e": {"artists": ["Muse"], "percent": true, "time_grain": "month"}}
+{"q": "best songs by The Beatles", "e": {"split_by": "track", "artists": ["The Beatles"]}}
+{"q": "Queen, Fleetwood Mac and Coldplay compared over time", "e": {"artists": ["Queen", "Fleetwood Mac", "Coldplay"], "time_grain": ["year", "month", "quarter"]}}
+{"q": "how many hours did I listen after 10pm", "e": {"measure": "hours", "hours": [22, 23]}}
+{"q": "plays per hour of day for Kid Cudi", "e": {"artists": ["Kid Cudi"], "time_grain": "hour", "measure": "plays"}}
+{"q": "what's my top track from Black Holes and Revelations", "e": {"albums": ["Black Holes and Revelations"], "split_by": "track", "top_n": 1}}
+{"q": "songs I've had on repeat this month", "e": {"split_by": "track", "period": "this month"}}
+{"q": "how many hours did I listen to music and podcasts combined in 2024", "e": {"media": "all", "measure": "hours", "period": "2024"}}
+{"q": "list the 15 artists I streamed the most in summer 2023", "e": {"split_by": "artist", "top_n": 15, "period": "summer 2023"}}

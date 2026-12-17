@@ -126,6 +126,7 @@ function AnswerView({ answer, question, onEdit, onSuggest }: { answer: Answer; q
           <button type="button" className="chip edit" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? "Close editor" : "Edit…"}</button>
         </div>
       </div>
+      {answer.ai_note && <div className="callout ai">{answer.ai_note}</div>}
       {answer.warning && <div className="callout warn">{answer.warning}
         {!!answer.suggestions?.length && <div className="sugg">Did you mean: {answer.suggestions.map((s) => <button key={s} className="chip" onClick={() => { const n = structuredClone(spec); n.artists = [...n.artists, s]; onEdit(n, `added ${s}`); }}>{s}</button>)}</div>}
       </div>}

@@ -108,6 +108,7 @@ button.chip:hover { border-color: var(--accent); }
 .callout.warn { border-color: #fbb31566; background: #fbb3150f; }
 .callout.bad { border-color: #eb626366; background: #eb62630f; }
 .callout.good { border-color: #0aac2366; background: #0aac230f; }
+.callout.ai { border-color: #7c8cff66; background: #7c8cff0f; }
 .sugg { margin-top: .5rem; display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
 .hero { padding: 2rem 0 1rem; }
 .hero .num { font-size: 3.5rem; font-weight: 700; }

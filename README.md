@@ -101,6 +101,21 @@ Spotify export ──► importer ──► DuckDB (plays) ──► stats engin
 - Options: as a percentage, running total, combined
 - Follow-ups: "only weekends", "as a percentage", "add X", "remove X", "what about 2021", "by year instead", "top 3 instead", "in plays"
 
+### Optional: on-device AI for questions in your own words (experimental)
+
+Off by default. When it is on, the Ask box still tries the rules first. Only when they can't read the
+whole question does it ask a small AI model running **on your own PC** (free, nothing leaves your machine)
+to fill in the same structured question. Names and dates are checked against your real history by code,
+and every number still comes from the exact stats engine. If the model is off, missing or gives a name
+that isn't in your history, you get the normal rule-based answer.
+
+1. Install [Ollama](https://ollama.com) (free) and run `ollama pull qwen3.5:4b` (about 3 GB).
+2. Start the app with the model named:
+   `$env:SIL_AI_MODEL = "qwen3.5:4b"; powershell -ExecutionPolicy Bypass -File .\start.ps1`
+
+Answers read this way show a "Read with on-device AI" note above the chart. To compare models, see
+`tools/ai_eval/` (50 test questions, a runner for Ollama and a scorer).
+
 ## Tests
 
 ```

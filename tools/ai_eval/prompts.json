@@ -1,0 +1,1593 @@
+{
+ "schema": {
+  "type": "object",
+  "properties": {
+   "measure": {
+    "enum": [
+     "hours",
+     "minutes",
+     "plays",
+     "streams",
+     "skip_rate",
+     "tracks",
+     "artists",
+     "albums"
+    ]
+   },
+   "time_grain": {
+    "enum": [
+     "year",
+     "quarter",
+     "month",
+     "week",
+     "day",
+     "hour",
+     "weekday",
+     "none"
+    ]
+   },
+   "split_by": {
+    "enum": [
+     "artist",
+     "track",
+     "album",
+     "show",
+     "weekday",
+     "hour",
+     "year",
+     "country",
+     "platform",
+     "none"
+    ]
+   },
+   "top_n": {
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 500
+   },
+   "artists": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "tracks": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "albums": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "period": {
+    "type": "string"
+   },
+   "weekdays": {
+    "type": "array",
+    "items": {
+     "enum": [
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday",
+      "saturday",
+      "sunday"
+     ]
+    }
+   },
+   "part_of_day": {
+    "enum": [
+     "morning",
+     "afternoon",
+     "evening",
+     "night",
+     "late night",
+     "lunchtime",
+     "none"
+    ]
+   },
+   "after_hour": {
+    "type": "integer",
+    "minimum": -1,
+    "maximum": 23
+   },
+   "countries": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "media": {
+    "enum": [
+     "music",
+     "podcast",
+     "all"
+    ]
+   },
+   "exclude_skipped": {
+    "type": "boolean"
+   },
+   "percent": {
+    "type": "boolean"
+   },
+   "cumulative": {
+    "type": "boolean"
+   }
+  },
+  "required": [
+   "measure",
+   "time_grain",
+   "split_by",
+   "top_n",
+   "artists",
+   "tracks",
+   "albums",
+   "period",
+   "weekdays",
+   "part_of_day",
+   "after_hour",
+   "countries",
+   "media",
+   "exclude_skipped",
+   "percent",
+   "cumulative"
+  ]
+ },
+ "items": [
+  {
+   "q": "top 10 songs in 2023",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "top 10 songs in 2023"
+    }
+   ]
+  },
+  {
+   "q": "monthly hours for Muse and Keane",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for Muse and Keane"
+    }
+   ]
+  },
+  {
+   "q": "who did I listen to most last year",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "who did I listen to most last year"
+    }
+   ]
+  },
+  {
+   "q": "skip rate by month in 2025",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "skip rate by month in 2025"
+    }
+   ]
+  },
+  {
+   "q": "how many different artists per year",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how many different artists per year"
+    }
+   ]
+  },
+  {
+   "q": "top artists in the evening",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "top artists in the evening"
+    }
+   ]
+  },
+  {
+   "q": "what was my most-played tune back in 2023?",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "what was my most-played tune back in 2023?"
+    }
+   ]
+  },
+  {
+   "q": "which band have I been obsessed with this year",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "which band have I been obsessed with this year"
+    }
+   ]
+  },
+  {
+   "q": "how much Muse did I listen to in 2024",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how much Muse did I listen to in 2024"
+    }
+   ]
+  },
+  {
+   "q": "did I listen to more Keane or Cavetown last year",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "did I listen to more Keane or Cavetown last year"
+    }
+   ]
+  },
+  {
+   "q": "show me how my 1975 listening changed over the years",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "show me how my 1975 listening changed over the years"
+    }
+   ]
+  },
+  {
+   "q": "give me my top five albums ever",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "give me my top five albums ever"
+    }
+   ]
+  },
+  {
+   "q": "what time of day do I usually put music on",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "what time of day do I usually put music on"
+    }
+   ]
+  },
+  {
+   "q": "which day of the week do I listen the most",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "which day of the week do I listen the most"
+    }
+   ]
+  },
+  {
+   "q": "how many hours of music did I stream on weekends in 2024",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how many hours of music did I stream on weekends in 2024"
+    }
+   ]
+  },
+  {
+   "q": "how many times have I played Knights of Cydonia",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how many times have I played Knights of Cydonia"
+    }
+   ]
+  },
+  {
+   "q": "plays of Somewhere Only We Know per month",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "plays of Somewhere Only We Know per month"
+    }
+   ]
+  },
+  {
+   "q": "what are the songs I play most by Cavetown",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "what are the songs I play most by Cavetown"
+    }
+   ]
+  },
+  {
+   "q": "Kid Cudi vs Lemaitre, month by month",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "Kid Cudi vs Lemaitre, month by month"
+    }
+   ]
+  },
+  {
+   "q": "what share of my listening is Muse each year",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "what share of my listening is Muse each year"
+    }
+   ]
+  },
+  {
+   "q": "how much did I listen to in total during summer 2022",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how much did I listen to in total during summer 2022"
+    }
+   ]
+  },
+  {
+   "q": "top 3 artists on Friday nights",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "top 3 artists on Friday nights"
+    }
+   ]
+  },
+  {
+   "q": "how many new songs did I discover in 2025",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how many new songs did I discover in 2025"
+    }
+   ]
+  },
+  {
+   "q": "which artists did I play most while I was in Spain",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "which artists did I play most while I was in Spain"
+    }
+   ]
+  },
+  {
+   "q": "my favourite songs in the mornings",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "my favourite songs in the mornings"
+    }
+   ]
+  },
+  {
+   "q": "rank my top 20 artists by number of plays in 2024",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "rank my top 20 artists by number of plays in 2024"
+    }
+   ]
+  },
+  {
+   "q": "how often do I skip The 1975 songs",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often do I skip The 1975 songs"
+    }
+   ]
+  },
+  {
+   "q": "running total of my listening hours since 2022",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "running total of my listening hours since 2022"
+    }
+   ]
+  },
+  {
+   "q": "break down my listening by country",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "break down my listening by country"
+    }
+   ]
+  },
+  {
+   "q": "what albums by Keane have I listened to most",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "what albums by Keane have I listened to most"
+    }
+   ]
+  },
+  {
+   "q": "chart my Muse plays week by week in 2025",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "chart my Muse plays week by week in 2025"
+    }
+   ]
+  },
+  {
+   "q": "minutes listened per day in March 2025",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "minutes listened per day in March 2025"
+    }
+   ]
+  },
+  {
+   "q": "the 1975 vs muse vs keane, total hours",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "the 1975 vs muse vs keane, total hours"
+    }
+   ]
+  },
+  {
+   "q": "who's my number one artist of all time",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "who's my number one artist of all time"
+    }
+   ]
+  },
+  {
+   "q": "what podcasts do I listen to most",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "what podcasts do I listen to most"
+    }
+   ]
+  },
+  {
+   "q": "how many unique albums did I play in 2023",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how many unique albums did I play in 2023"
+    }
+   ]
+  },
+  {
+   "q": "I'd like a heatmap of when I listen",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "I'd like a heatmap of when I listen"
+    }
+   ]
+  },
+  {
+   "q": "biggest artists of the last 6 months",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "biggest artists of the last 6 months"
+    }
+   ]
+  },
+  {
+   "q": "how much time did i spend listening to cavetown in the past two years",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how much time did i spend listening to cavetown in the past two years"
+    }
+   ]
+  },
+  {
+   "q": "favourite tracks in 2024, ignoring anything I skipped",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "favourite tracks in 2024, ignoring anything I skipped"
+    }
+   ]
+  },
+  {
+   "q": "what was I playing most in December 2025",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "what was I playing most in December 2025"
+    }
+   ]
+  },
+  {
+   "q": "muse as a percentage of everything, monthly",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "muse as a percentage of everything, monthly"
+    }
+   ]
+  },
+  {
+   "q": "best songs by The Beatles",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "best songs by The Beatles"
+    }
+   ]
+  },
+  {
+   "q": "Queen, Fleetwood Mac and Coldplay compared over time",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "Queen, Fleetwood Mac and Coldplay compared over time"
+    }
+   ]
+  },
+  {
+   "q": "how many hours did I listen after 10pm",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how many hours did I listen after 10pm"
+    }
+   ]
+  },
+  {
+   "q": "plays per hour of day for Kid Cudi",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "plays per hour of day for Kid Cudi"
+    }
+   ]
+  },
+  {
+   "q": "what's my top track from Black Holes and Revelations",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "what's my top track from Black Holes and Revelations"
+    }
+   ]
+  },
+  {
+   "q": "songs I've had on repeat this month",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "songs I've had on repeat this month"
+    }
+   ]
+  },
+  {
+   "q": "how many hours did I listen to music and podcasts combined in 2024",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how many hours did I listen to music and podcasts combined in 2024"
+    }
+   ]
+  },
+  {
+   "q": "list the 15 artists I streamed the most in summer 2023",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You turn a question about someone's Spotify listening history into a JSON form.\nNever answer the question and never invent numbers. Only fill in the form.\n\nFields:\n- measure: hours (default; \"how much\", \"time\"), minutes, plays (\"how many times\", \"most played\", \"play count\"), streams (every stream incl. very short), skip_rate (\"skip\", \"how often do I skip\"), tracks / artists / albums (count of DIFFERENT ones: \"how many different/new/unique songs\").\n- time_grain: how to group over time for a line chart: year, quarter, month, week, day, hour (time of day), weekday (day of week). \"none\" when there is no time breakdown. \"over time\" or \"over the years\" without a unit means year.\n- split_by: what to rank or compare: artist, track, album, show (podcasts), country, platform. Use artist for \"who\", \"which band/singer\". Use track for songs/tunes. \"none\" when not ranking or splitting. When two or more artists are named to compare, use artist.\n- top_n: how many to show in a ranking (\"top 5\" = 5, \"my favourite artist\" = 1, \"my top artists\" = 10). 0 when not a ranking.\n- artists, tracks, albums: names exactly as written in the question (fix obvious typos only). A song name goes in tracks; if the question says \"SONG by ARTIST\", put the song in tracks and the artist in artists. Leave empty if none.\n- period: the time range in a few plain words copied from the question, e.g. \"2023\", \"last year\", \"this year\", \"last 6 months\", \"summer 2022\", \"since march 2025\", \"march 2025\", \"from jan 2024 to jun 2024\", \"all time\". Empty string \"\" if no range.\n- weekdays: days the listening must be on, e.g. [\"saturday\",\"sunday\"] for weekends. Empty for any day.\n- part_of_day: morning, afternoon, evening, night, late night, lunchtime, or \"none\".\n- after_hour: only listening at or after this hour (24h clock) e.g. \"after 10pm\" = 22. -1 if not mentioned.\n- countries: countries mentioned as where the listening happened. Empty if none.\n- media: music (default), podcast (questions about podcasts/shows), all (music and podcasts together).\n- exclude_skipped: true only if the question says to leave out skipped songs.\n- percent: true for share / percentage / proportion questions.\n- cumulative: true for running total / cumulative questions.\nToday is 30 November 2026."
+    },
+    {
+     "role": "user",
+     "content": "monthly hours for my top 6 artists over the last four years"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"hours\", \"time_grain\": \"month\", \"split_by\": \"artist\", \"top_n\": 6, \"artists\": [], \"tracks\": [], \"albums\": [], \"period\": \"last four years\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "how often did I play Robbers by The 1975 in 2024?"
+    },
+    {
+     "role": "assistant",
+     "content": "{\"measure\": \"plays\", \"time_grain\": \"none\", \"split_by\": \"none\", \"top_n\": 0, \"artists\": [\"The 1975\"], \"tracks\": [\"Robbers\"], \"albums\": [], \"period\": \"2024\", \"weekdays\": [], \"part_of_day\": \"none\", \"after_hour\": -1, \"countries\": [], \"media\": \"music\", \"exclude_skipped\": false, \"percent\": false, \"cumulative\": false}"
+    },
+    {
+     "role": "user",
+     "content": "list the 15 artists I streamed the most in summer 2023"
+    }
+   ]
+  }
+ ]
+}
