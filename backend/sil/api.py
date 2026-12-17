@@ -1,0 +1,166 @@
+"""Local HTTP API (FastAPI). Binds to 127.0.0.1 only; nothing leaves your PC."""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import shutil
+import tempfile
+from pathlib import Path
+from typing import Optional
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from . import engine, grammar, importer, insights
+from .db import Database
+from .spec import QuerySpec
+
+MAX_UPLOAD = 2 * 1024 ** 3  # 2 GB per file
+
+
+class State:
+    db: Database | None = None
+    index: grammar.EntityIndex | None = None
+    index_version: int = -1
+
+
+state = State()
+
+
+def get_db() -> Database:
+    if state.db is None:
+        state.db = Database()
+    return state.db
+
+
+def get_index() -> grammar.EntityIndex:
+    db = get_db()
+    version = int(db.scalar("SELECT coalesce(max(id), 0) FROM import_batches") or 0) * 1_000_000 + db.play_count()
+    if state.index is None or state.index_version != version:
+        state.index = grammar.EntityIndex.build(db)
+        state.index_version = version
+    return state.index
+
+
+def _respond(spec: QuerySpec, parse: grammar.ParseResult | None = None) -> dict:
+    db = get_db()
+    try:
+        result = engine.run(db, spec).to_dict()
+        err = None
+    except engine.QueryError as exc:
+        result, err = None, str(exc)
+    chips, sentence = grammar.describe(spec)
+    out = {"chips": chips, "interpretation": sentence, "spec": spec.model_dump(mode="json"),
+           "result": result, "error": err}
+    if parse is not None:
+        out.update(unknown=parse.unknown, suggestions=parse.suggestions, is_followup=parse.is_followup,
+                   warning=parse.error)
+    return out
+
+
+app = FastAPI(title="Spotify Intelligence Lab", version="0.1.0")
+
+
+class AskBody(BaseModel):
+    text: str
+    previous: Optional[QuerySpec] = None
+
+
+class QueryBody(BaseModel):
+    spec: QuerySpec
+
+
+class TzBody(BaseModel):
+    timezone: str
+
+
+@app.get("/api/status")
+def status():
+    db = get_db()
+    lo, hi = engine.data_bounds(db)
+    return {"plays": db.play_count(), "first_day": lo, "last_day": hi - dt.timedelta(days=1) if hi else None,
+            "timezone": db.timezone, "db_path": db.path}
+
+
+@app.post("/api/import")
+async def import_files(files: list[UploadFile] = File(...)):
+    db = get_db()
+    with tempfile.TemporaryDirectory(prefix="sil-upload-") as tmp:
+        paths = []
+        for i, f in enumerate(files):
+            name = Path(f.filename or f"upload_{i}").name
+            dest = Path(tmp) / f"{i:03d}_{name}"
+            size = 0
+            with dest.open("wb") as out:
+                while chunk := await f.read(1 << 20):
+                    size += len(chunk)
+                    if size > MAX_UPLOAD:
+                        raise HTTPException(413, f"{name} is larger than 2 GB.")
+                    out.write(chunk)
+            paths.append(dest)
+        report = importer.import_paths(db, paths, source_name=", ".join(f.filename or "" for f in files))
+    state.index = None
+    return jsonable_encoder(report.to_dict())
+
+
+@app.get("/api/quality")
+def quality():
+    return jsonable_encoder(insights.quality(get_db()))
+
+
+@app.get("/api/dashboard")
+def dashboard(date_from: Optional[dt.date] = None, date_to: Optional[dt.date] = None):
+    return jsonable_encoder(insights.dashboard(get_db(), date_from, date_to))
+
+
+@app.post("/api/ask")
+def ask(body: AskBody):
+    db = get_db()
+    parse = grammar.parse(body.text, get_index(), engine.data_bounds(db), body.previous)
+    if parse.spec is None:
+        return {"error": parse.error, "unknown": parse.unknown, "suggestions": parse.suggestions,
+                "result": None, "spec": None, "chips": []}
+    return jsonable_encoder(_respond(parse.spec, parse))
+
+
+@app.post("/api/query")
+def query(body: QueryBody):
+    return jsonable_encoder(_respond(body.spec))
+
+
+@app.get("/api/entities")
+def entities(q: str = "", limit: int = 8):
+    return get_index().search(q, limit=min(max(limit, 1), 50))
+
+
+@app.post("/api/settings/timezone")
+def set_tz(body: TzBody):
+    try:
+        importer.set_timezone(get_db(), body.timezone)
+    except Exception:
+        raise HTTPException(400, f"Unknown time zone: {body.timezone}")
+    return {"timezone": body.timezone}
+
+
+@app.delete("/api/library")
+def clear_library():
+    importer.clear_library(get_db())
+    state.index = None
+    return {"ok": True}
+
+
+# Serve the built frontend if it exists (frontend/dist), so one command runs the app.
+_dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if _dist.exists():
+    app.mount("/assets", StaticFiles(directory=_dist / "assets"), name="assets")
+
+    @app.get("/{path:path}")
+    def spa(path: str):
+        f = _dist / path
+        if path and f.is_file() and _dist in f.resolve().parents:
+            return FileResponse(f)
+        return FileResponse(_dist / "index.html")
